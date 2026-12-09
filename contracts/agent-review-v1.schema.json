@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Cliath O03 development review contract, version 1",
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "text": { "type": "string", "pattern": "\\S" },
+    "applicability": { "enum": ["applicable", "not applicable", "pending"] },
+    "findingOutcome": { "enum": ["demonstrated", "partly demonstrated", "not demonstrated", "unknown"] },
+    "citation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["evidenceVersionId", "sourceAnchor"],
+      "properties": {
+        "evidenceVersionId": { "$ref": "#/$defs/identifier" },
+        "sourceAnchor": { "$ref": "#/$defs/text" }
+      }
+    },
+    "citations": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/citation" }
+    },
+    "condition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["conditionId", "applicability", "materiality", "outcome", "rationale", "citations"],
+      "properties": {
+        "conditionId": { "$ref": "#/$defs/text" },
+        "applicability": { "$ref": "#/$defs/applicability" },
+        "materiality": { "enum": ["material", "not material", "pending"] },
+        "outcome": { "enum": ["satisfied", "partly supported", "breached", "unknown"] },
+        "rationale": { "$ref": "#/$defs/text" },
+        "citations": { "$ref": "#/$defs/citations" }
+      }
+    },
+    "findingProposal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "applicability", "localOutcome", "proposedIntegratedOutcome", "requiredOutcomeUnmet",
+        "materialUnknown", "unresolvedContradiction", "conditions"
+      ],
+      "properties": {
+        "applicability": { "$ref": "#/$defs/applicability" },
+        "localOutcome": { "$ref": "#/$defs/findingOutcome" },
+        "proposedIntegratedOutcome": { "$ref": "#/$defs/findingOutcome" },
+        "requiredOutcomeUnmet": { "type": "boolean" },
+        "materialUnknown": { "type": "boolean" },
+        "unresolvedContradiction": { "type": "boolean" },
+        "conditions": { "type": "array", "items": { "$ref": "#/$defs/condition" } }
+      }
+    },
+    "dispatchRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["taskId"],
+      "properties": {
+        "taskId": { "$ref": "#/$defs/identifier" }
+      }
+    },
+    "reviewDraft": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion", "requirementId", "assessedScope", "assessmentPeriod", "finding",
+        "rationale", "citations", "missingOrConflictingEvidence", "nextStep"
+      ],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "requirementId": { "const": "O03" },
+        "assessedScope": { "$ref": "#/$defs/text" },
+        "assessmentPeriod": { "oneOf": [{ "$ref": "#/$defs/text" }, { "type": "null" }] },
+        "finding": { "$ref": "#/$defs/findingProposal" },
+        "rationale": { "$ref": "#/$defs/text" },
+        "citations": { "$ref": "#/$defs/citations" },
+        "missingOrConflictingEvidence": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+        "nextStep": { "$ref": "#/$defs/text" }
+      }
+    }
+  },
+  "oneOf": [
+    { "$ref": "#/$defs/dispatchRequest" },
+    { "$ref": "#/$defs/reviewDraft" }
+  ]
+}

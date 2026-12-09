@@ -1,0 +1,7 @@
+*
+!tools/
+!tools/evidence-extractor/
+!tools/evidence-extractor/Dockerfile
+!tools/evidence-extractor/extract_evidence.py
+!tools/evidence-extractor/requirements.txt
+!tools/evidence-extractor/serve.py

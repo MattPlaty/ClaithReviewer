@@ -1,0 +1,11 @@
+*
+!scripts/
+!scripts/process-evidence.ts
+!src/
+!src/**
+src/generated/
+!tools/
+!tools/evidence-processor/
+!tools/evidence-processor/Dockerfile
+!tools/evidence-processor/package.json
+!tools/evidence-processor/package-lock.json

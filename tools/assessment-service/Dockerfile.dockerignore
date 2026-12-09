@@ -1,0 +1,13 @@
+*
+!scripts/
+!scripts/serve-assessments.ts
+!src/
+!src/server/
+!src/server/**
+!src/domain/
+!src/domain/**
+!tools/
+!tools/assessment-service/
+!tools/assessment-service/Dockerfile
+!tools/assessment-service/package.json
+!tools/assessment-service/package-lock.json

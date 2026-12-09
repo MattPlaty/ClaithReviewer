@@ -1,0 +1,10 @@
+*
+!.dockerignore
+!Dockerfile
+!package.json
+!package-lock.json
+!next.config.ts
+!tsconfig.json
+!src/
+!src/**
+src/generated/
