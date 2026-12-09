@@ -1,0 +1,132 @@
+/* Scoped adaptation of the FM Assurance 6 November sidebar, topbar and content layout. */
+.main-workspace:has(.consultant-workbench) {
+  width: 100%;
+  padding: 0;
+}
+
+.consultant-workbench {
+  --workbench-canvas: #eef2f2;
+  --workbench-sidebar: #18242c;
+  --workbench-sidebar-text: #dbe5e7;
+  --workbench-sidebar-line: #41525d;
+  --workbench-active-link: #0f766e;
+  --workbench-nav-hover: #2b3d49;
+  --ink: #1c2a33;
+  --muted: #54646e;
+  --line: #d8e0e1;
+  --forest: #115e59;
+  --forest-dark: #124944;
+  --soft-green: #e6f3f0;
+  --radius: 6px;
+  display: grid;
+  grid-template-columns: 238px minmax(0, 1fr);
+  min-height: calc(100svh - 72px);
+  color: var(--ink);
+  background: var(--workbench-canvas);
+  font-family: Inter, ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+
+.workbench-sidebar {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  min-height: calc(100svh - 72px);
+  max-height: 100svh;
+  overflow-y: auto;
+  color: var(--workbench-sidebar-text);
+  background: var(--workbench-sidebar);
+}
+
+.workbench-brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .7rem;
+  min-height: 68px;
+  padding: .7rem 1rem;
+  border-bottom: 1px solid var(--workbench-sidebar-line);
+  font-weight: 700;
+}
+
+.workbench-navigation-toggle { display: none; }
+.workbench-active-section { display: none; }
+.workbench-navigation { padding: .8rem .75rem; }
+.workbench-navigation ul { display: grid; gap: .2rem; margin: 0; padding: 0; list-style: none; }
+.workbench-navigation .workbench-supporting-links {
+  margin-top: .65rem;
+  border-top: 1px solid var(--workbench-sidebar-line);
+  padding-top: .65rem;
+}
+
+.workbench-navigation a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: .45rem .8rem;
+  border-radius: 5px;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.workbench-navigation a:hover { background: var(--workbench-nav-hover); }
+.workbench-navigation a[aria-current] { color: white; background: var(--workbench-active-link); }
+.workbench-navigation a:focus-visible, .workbench-navigation-toggle:focus-visible { outline-color: #a5eee5; }
+.workbench-return { margin-top: 1rem; }
+.workbench-return:hover { text-decoration: underline; }
+
+.project-page.workbench-main {
+  align-content: start;
+  width: min(100%, 90rem);
+  padding: clamp(.75rem, 2.8vw, 1.75rem);
+}
+
+.workbench-main .project-heading {
+  align-items: center;
+  min-height: 72px;
+  padding: .8rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.workbench-main .project-heading h1 { font-size: clamp(1.55rem, 2.6vw, 2.25rem); letter-spacing: -.035em; }
+.workbench-main .project-heading h1:focus { scroll-margin-block-start: .8rem; }
+.workbench-main .panel { box-shadow: 0 3px 14px rgb(29 45 55 / 5%); }
+.workbench-empty { margin-top: .7rem; }
+.workbench-main .workbench-scope { background: var(--surface); color: var(--ink); }
+.workbench-main .workbench-scope .project-scope { color: var(--muted); }
+.workbench-main .workbench-state { border-color: var(--line); background: var(--soft-green); color: var(--forest); }
+.workbench-main .workbench-workflow { border-block-start: 1px solid var(--line); }
+.workbench-main .workbench-workflow strong { font-size: 1.45rem; color: var(--ink); }
+.workbench-main .assessment-actions { margin-top: 0; margin-bottom: .5rem; }
+
+@media (max-width: 48rem) {
+  .consultant-workbench { grid-template-columns: minmax(0, 1fr); }
+  .workbench-sidebar { position: static; min-height: 0; max-height: none; }
+  .workbench-brand { min-height: 56px; border: 0; }
+  .workbench-active-section { display: block; font-size: .82rem; font-weight: 500; }
+  .workbench-navigation-toggle {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: .25rem .55rem;
+    border: 1px solid var(--workbench-sidebar-line);
+    border-radius: 5px;
+    background: transparent;
+    color: inherit;
+    font-size: .875rem;
+  }
+  .workbench-navigation-toggle:hover { background: var(--workbench-nav-hover); }
+  .workbench-navigation { padding-top: 0; }
+  .workbench-navigation[data-open="false"] { display: none; }
+  .workbench-navigation ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .workbench-return { margin-top: .4rem; }
+  .workbench-main .project-heading { min-height: 0; padding: .8rem; }
+}
+
+@media print {
+  .consultant-workbench { display: block; min-height: 0; background: white; }
+  .workbench-sidebar, .workbench-main .project-heading { display: none; }
+  .project-page.workbench-main { width: 100%; padding: 0; }
+}

@@ -1,0 +1,491 @@
+// Cliath's private-project persistence model.
+// Apply all SQL migrations: foreign keys, row policies and triggers are part
+// of the contract and cannot be replaced with `prisma db push`.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum AccountRole {
+  consultant
+  administrator
+}
+
+enum AccountState {
+  invited
+  active
+  suspended
+}
+
+enum ProjectState {
+  open
+  closed
+  archived
+}
+
+enum MemoryKind {
+  consultant_message
+  agent_message
+  summary
+  lesson_candidate
+}
+
+enum EvidenceState {
+  unscanned
+  extracting
+  ready
+  quarantined
+  failed
+  withdrawn
+}
+
+enum TaskState {
+  pending_dispatch
+  queued
+  running
+  succeeded
+  failed
+  cancelled
+}
+
+enum UsageKind {
+  reserved
+  consumed
+  released
+}
+
+enum ConditionKind {
+  minimum
+  coordination
+  tradeoff
+}
+
+model UserAccount {
+  id                   String                @id @default(uuid()) @db.Uuid
+  identityProject      String                @map("identity_project")
+  identityTenant       String                @map("identity_tenant")
+  identitySubject      String                @map("identity_subject")
+  email                String
+  displayName          String                @map("display_name")
+  role                 AccountRole
+  state                AccountState          @default(invited)
+  maximumOpenProjects  Int                   @default(0) @map("maximum_open_projects")
+  openProjectCount     Int                   @default(0) @map("open_project_count")
+  createdAt            DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  clientWorkspaces     ClientWorkspace[]
+  administrationEvents AdministrationEvent[] @relation("Administrator")
+  accountEvents        AdministrationEvent[] @relation("ManagedAccount")
+
+  @@unique([identityProject, identityTenant, identitySubject])
+  @@map("user_accounts")
+}
+
+model ClientWorkspace {
+  id           String      @id @default(uuid()) @db.Uuid
+  consultantId String      @map("consultant_id") @db.Uuid
+  clientName   String      @map("client_name")
+  description  String      @default("")
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  consultant   UserAccount @relation(fields: [consultantId], references: [id], onDelete: Restrict)
+  projects     Project[]
+
+  @@unique([consultantId, id])
+  @@map("client_workspaces")
+}
+
+model Project {
+  id                String            @id @default(uuid()) @db.Uuid
+  consultantId      String            @map("consultant_id") @db.Uuid
+  clientWorkspaceId String            @map("client_workspace_id") @db.Uuid
+  name              String
+  scopeDescription  String            @default("") @map("scope_description")
+  state             ProjectState      @default(open)
+  recordVersion     Int               @default(1) @map("record_version")
+  readyForManualReview Boolean        @default(false) @map("ready_for_manual_review")
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  workspace         ClientWorkspace   @relation(fields: [consultantId, clientWorkspaceId], references: [consultantId, id], onDelete: Restrict)
+  agent             ProjectAgent?
+  evidence          EvidenceVersion[]
+  evidenceReferences ProjectEvidenceReference[]
+  evidenceUploads   ProjectEvidenceUpload[]
+  tasks             AgentTask[]
+  assessments       ProjectAssessment[]
+
+  @@unique([consultantId, clientWorkspaceId, id])
+  @@index([consultantId, state])
+  @@map("projects")
+}
+
+model ProjectEvidenceReference {
+  id                String   @id @default(uuid()) @db.Uuid
+  consultantId      String   @map("consultant_id") @db.Uuid
+  clientWorkspaceId String   @map("client_workspace_id") @db.Uuid
+  projectId         String   @map("project_id") @db.Uuid
+  title             String
+  evidenceType      String   @map("evidence_type")
+  sourceReference   String   @map("source_reference")
+  note              String   @default("")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  project           Project  @relation(fields: [consultantId, clientWorkspaceId, projectId], references: [consultantId, clientWorkspaceId, id], onDelete: Restrict, map: "project_evidence_references_project_fk")
+
+  @@index([projectId, createdAt(sort: Desc), id(sort: Desc)], map: "project_evidence_reference_order")
+  @@map("project_evidence_references")
+}
+
+// Original framework records remain global, versioned and immutable after
+// publication. They are definitions, not private project evidence.
+model FrameworkRelease {
+  id             String                 @id @default(uuid()) @db.Uuid
+  name           String                 @default("Cliath")
+  version        String
+  sourceSha256   String                 @map("source_sha256") @db.Char(64)
+  sourceManifest Json                   @default("{}") @map("source_manifest")
+  createdAt      DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  publishedAt    DateTime?              @map("published_at") @db.Timestamptz(6)
+  requirements   Requirement[]
+  conditions     LinkedCondition[]
+  agentTemplates AgentTemplateRelease[]
+
+  @@unique([name, version])
+  @@map("framework_releases")
+}
+
+model Requirement {
+  frameworkReleaseId String            @map("framework_release_id") @db.Uuid
+  id                 String
+  ordinal            Int
+  title              String
+  ruleText           String            @map("rule_text")
+  requiredOutcomes   Json              @map("required_outcomes")
+  sourceRecord       Json              @map("source_record")
+  framework          FrameworkRelease  @relation(fields: [frameworkReleaseId], references: [id], onDelete: Restrict)
+  ownedConditions    LinkedCondition[] @relation("ConditionOwner")
+  relatedConditions  LinkedCondition[] @relation("RelatedRequirement")
+
+  @@id([frameworkReleaseId, id])
+  @@unique([frameworkReleaseId, ordinal])
+  @@map("requirements")
+}
+
+model LinkedCondition {
+  frameworkReleaseId   String           @map("framework_release_id") @db.Uuid
+  id                   String
+  requirementId        String           @map("requirement_id")
+  relatedRequirementId String           @map("related_requirement_id")
+  kind                 ConditionKind
+  definition           String
+  sourceRecord         Json             @map("source_record")
+  framework            FrameworkRelease @relation(fields: [frameworkReleaseId], references: [id], onDelete: Restrict)
+  requirement          Requirement      @relation("ConditionOwner", fields: [frameworkReleaseId, requirementId], references: [frameworkReleaseId, id], onDelete: Restrict)
+  relatedRequirement   Requirement      @relation("RelatedRequirement", fields: [frameworkReleaseId, relatedRequirementId], references: [frameworkReleaseId, id], onDelete: Restrict)
+
+  @@id([frameworkReleaseId, id])
+  @@map("linked_condition_definitions")
+}
+
+model AgentTemplateRelease {
+  id                 String           @id @default(uuid()) @db.Uuid
+  version            String           @unique
+  frameworkReleaseId String           @map("framework_release_id") @db.Uuid
+  knowledgeVersion   String           @map("knowledge_version")
+  instructions       String
+  publishedAt        DateTime?        @map("published_at") @db.Timestamptz(6)
+  framework          FrameworkRelease @relation(fields: [frameworkReleaseId], references: [id], onDelete: Restrict)
+  projectAgents      ProjectAgent[]
+
+  @@map("agent_template_releases")
+}
+
+model ProjectAgent {
+  id                String               @id @default(uuid()) @db.Uuid
+  consultantId      String               @map("consultant_id") @db.Uuid
+  clientWorkspaceId String               @map("client_workspace_id") @db.Uuid
+  projectId         String               @unique @map("project_id") @db.Uuid
+  templateReleaseId String               @map("template_release_id") @db.Uuid
+  createdAt         DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  project           Project              @relation(fields: [consultantId, clientWorkspaceId, projectId], references: [consultantId, clientWorkspaceId, id], onDelete: Restrict)
+  template          AgentTemplateRelease @relation(fields: [templateReleaseId], references: [id], onDelete: Restrict)
+  memories          ProjectMemoryEntry[]
+  tasks             AgentTask[]
+
+  @@unique([consultantId, clientWorkspaceId, projectId], map: "project_agent_project_boundary")
+  @@unique([consultantId, clientWorkspaceId, projectId, id], map: "project_agent_identity_boundary")
+  @@map("project_agents")
+}
+
+model ProjectMemoryEntry {
+  id                String       @id @default(uuid()) @db.Uuid
+  consultantId      String       @map("consultant_id") @db.Uuid
+  clientWorkspaceId String       @map("client_workspace_id") @db.Uuid
+  projectId         String       @map("project_id") @db.Uuid
+  projectAgentId    String       @map("project_agent_id") @db.Uuid
+  sequence          BigInt       @unique @default(autoincrement())
+  kind              MemoryKind
+  content           String
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  agent             ProjectAgent @relation(fields: [consultantId, clientWorkspaceId, projectId, projectAgentId], references: [consultantId, clientWorkspaceId, projectId, id], onDelete: Restrict)
+
+  @@index([projectId, sequence])
+  @@map("project_memory_entries")
+}
+
+model EvidenceVersion {
+  id                String           @id @default(uuid()) @db.Uuid
+  consultantId      String           @map("consultant_id") @db.Uuid
+  clientWorkspaceId String           @map("client_workspace_id") @db.Uuid
+  projectId         String           @map("project_id") @db.Uuid
+  documentId        String           @map("document_id") @db.Uuid
+  version           Int
+  title             String
+  mediaType         String           @map("media_type")
+  byteSize          BigInt           @map("byte_size")
+  sourceSha256      String           @map("source_sha256") @db.Char(64)
+  storageBucket     String           @map("storage_bucket")
+  storageObject     String           @map("storage_object")
+  storageGeneration String           @map("storage_generation")
+  state             EvidenceState    @default(unscanned)
+  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  project           Project          @relation(fields: [consultantId, clientWorkspaceId, projectId], references: [consultantId, clientWorkspaceId, id], onDelete: Restrict)
+  chunks            RetrievalChunk[]
+  replacingUploads  ProjectEvidenceUpload[]
+  processingJobs    EvidenceProcessingJob[]
+
+  @@unique([consultantId, clientWorkspaceId, projectId, id])
+  @@unique([projectId, documentId, version])
+  @@map("evidence_versions")
+}
+
+model ProjectEvidenceUpload {
+  id                String   @id @db.Uuid
+  consultantId      String   @map("consultant_id") @db.Uuid
+  clientWorkspaceId String   @map("client_workspace_id") @db.Uuid
+  projectId         String   @map("project_id") @db.Uuid
+  requestId         String   @map("request_id") @db.Uuid
+  documentId        String   @map("document_id") @db.Uuid
+  baseVersionId     String?  @map("base_version_id") @db.Uuid
+  filename          String
+  mediaType         String   @map("media_type")
+  byteSize          Int      @map("byte_size")
+  sourceSha256      String   @map("source_sha256") @db.Char(64)
+  storageBucket     String   @map("storage_bucket")
+  storageObject     String   @map("storage_object")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  project           Project  @relation(fields: [consultantId, clientWorkspaceId, projectId], references: [consultantId, clientWorkspaceId, id], onDelete: Restrict, map: "evidence_upload_project_fk")
+  baseVersion       EvidenceVersion? @relation(fields: [consultantId, clientWorkspaceId, projectId, baseVersionId], references: [consultantId, clientWorkspaceId, projectId, id], onDelete: Restrict, map: "evidence_upload_base_fk")
+
+  @@unique([consultantId, projectId, requestId], map: "evidence_upload_request")
+  @@map("project_evidence_uploads")
+}
+
+model EvidenceProcessingJob {
+  evidenceVersionId    String          @id @map("evidence_version_id") @db.Uuid
+  consultantId         String          @map("consultant_id") @db.Uuid
+  clientWorkspaceId    String          @map("client_workspace_id") @db.Uuid
+  projectId            String          @map("project_id") @db.Uuid
+  availableAt          DateTime        @default(now()) @map("available_at") @db.Timestamptz(6)
+  attempts             Int             @default(0)
+  leaseToken           String?         @unique @map("lease_token") @db.Uuid
+  projectRecordVersion Int?            @map("project_record_version")
+  completedAt          DateTime?       @map("completed_at") @db.Timestamptz(6)
+  outcome              String?
+  scanPolicy           String?         @map("scan_policy")
+  evidence             EvidenceVersion @relation(fields: [consultantId, clientWorkspaceId, projectId, evidenceVersionId], references: [consultantId, clientWorkspaceId, projectId, id], onDelete: Restrict, map: "evidence_processing_job_original_fk")
+
+  @@map("evidence_processing_jobs")
+}
+
+model RetrievalChunk {
+  id                String                      @id @default(uuid()) @db.Uuid
+  consultantId      String                      @map("consultant_id") @db.Uuid
+  clientWorkspaceId String                      @map("client_workspace_id") @db.Uuid
+  projectId         String                      @map("project_id") @db.Uuid
+  evidenceVersionId String                      @map("evidence_version_id") @db.Uuid
+  sourceAnchor      String                      @map("source_anchor")
+  content           String
+  embeddingModel    String                      @map("embedding_model")
+  embeddingVersion  String                      @map("embedding_version")
+  embedding         Unsupported("vector(768)")?
+  searchVector      Unsupported("tsvector")?    @map("search_vector")
+  evidence          EvidenceVersion             @relation(fields: [consultantId, clientWorkspaceId, projectId, evidenceVersionId], references: [consultantId, clientWorkspaceId, projectId, id], onDelete: Restrict)
+  assessmentCitations AssessmentCitation[]
+
+  @@unique([consultantId, projectId, id], map: "retrieval_chunk_project_identity")
+  @@map("retrieval_chunks")
+}
+
+model AgentTask {
+  id                String       @id @default(uuid()) @db.Uuid
+  consultantId      String       @map("consultant_id") @db.Uuid
+  clientWorkspaceId String       @map("client_workspace_id") @db.Uuid
+  projectId         String       @map("project_id") @db.Uuid
+  projectAgentId    String       @map("project_agent_id") @db.Uuid
+  idempotencyKey    String       @map("idempotency_key") @db.Uuid
+  taskType          String       @map("task_type")
+  state             TaskState    @default(pending_dispatch)
+  input             Json
+  checkpoint        Json         @default("{}")
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  project           Project      @relation(fields: [consultantId, clientWorkspaceId, projectId], references: [consultantId, clientWorkspaceId, id], onDelete: Restrict)
+  agent             ProjectAgent @relation(fields: [consultantId, clientWorkspaceId, projectId, projectAgentId], references: [consultantId, clientWorkspaceId, projectId, id], onDelete: Restrict)
+  usage             UsageEvent[]
+  assessments       ProjectAssessment[]
+  assessmentRuns    AssessmentTaskRun[]
+
+  @@unique([consultantId, projectId, idempotencyKey])
+  @@unique([consultantId, projectId, id])
+  @@index([consultantId, projectId, createdAt], map: "project_agent_task_time")
+  // Recent model-backed questions use a narrower partial index in SQL.
+  @@map("agent_tasks")
+}
+
+model AssessmentTaskRun {
+  taskId                String    @id @map("task_id") @db.Uuid
+  consultantId          String    @map("consultant_id") @db.Uuid
+  projectId             String    @map("project_id") @db.Uuid
+  attempts              Int       @default(0)
+  leaseToken            String?   @unique @map("lease_token") @db.Uuid
+  expiresAt             DateTime? @map("expires_at") @db.Timestamptz(6)
+  projectRecordVersion  Int?      @map("project_record_version")
+  dispatchDueAt         DateTime  @default(now()) @map("dispatch_due_at") @db.Timestamptz(6)
+  dispatchClaimToken    String?   @unique @map("dispatch_claim_token") @db.Uuid
+  dispatchGeneration    Int       @default(1) @map("dispatch_generation")
+  dispatchRetryCount    Int       @default(0) @map("dispatch_retry_count") @db.SmallInt
+  lastEnqueuedAt        DateTime? @map("last_enqueued_at") @db.Timestamptz(6)
+  finishedAt            DateTime? @map("finished_at") @db.Timestamptz(6)
+  task                  AgentTask @relation(fields: [consultantId, projectId, taskId], references: [consultantId, projectId, id], onDelete: Restrict, map: "assessment_run_task_fk")
+
+  @@map("assessment_task_runs")
+}
+
+model ProjectAssessment {
+  id                String   @id @db.Uuid
+  consultantId      String   @map("consultant_id") @db.Uuid
+  clientWorkspaceId String   @map("client_workspace_id") @db.Uuid
+  projectId         String   @map("project_id") @db.Uuid
+  taskId            String   @unique @map("task_id") @db.Uuid
+  title             String
+  summary           String?
+  documents         Json     @default("[]")
+  limitations       Json     @default("[]")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  officialUseEligible Boolean @default(false) @map("official_use_eligible")
+  project           Project  @relation(fields: [consultantId, clientWorkspaceId, projectId], references: [consultantId, clientWorkspaceId, id], onDelete: Restrict, map: "assessment_project_fk")
+  task              AgentTask @relation(fields: [consultantId, projectId, taskId], references: [consultantId, projectId, id], onDelete: Restrict, map: "assessment_task_fk")
+  findings          AssessmentFinding[]
+  reportVersions    AssessmentReportVersion[]
+
+  @@unique([consultantId, projectId, id], map: "assessment_project_identity")
+  @@index([projectId, createdAt(sort: Desc), id(sort: Desc)], map: "assessment_project_order")
+  @@map("project_assessments")
+}
+
+model AssessmentFinding {
+  id                 String @id @db.Uuid
+  consultantId       String @map("consultant_id") @db.Uuid
+  projectId          String @map("project_id") @db.Uuid
+  assessmentId       String @map("assessment_id") @db.Uuid
+  position           Int
+  criterionReference String @map("criterion_reference")
+  title              String
+  outcome            String
+  interpretation     String
+  action             String
+  reviewDetails      Json? @map("review_details")
+  assessment         ProjectAssessment @relation(fields: [consultantId, projectId, assessmentId], references: [consultantId, projectId, id], onDelete: Restrict, map: "finding_assessment_fk")
+  citations          AssessmentCitation[]
+  reviews            AssessmentReview[]
+
+  @@unique([consultantId, projectId, id], map: "finding_project_identity")
+  @@unique([assessmentId, position], map: "finding_assessment_order")
+  @@map("assessment_findings")
+}
+
+model AssessmentCitation {
+  findingId    String @map("finding_id") @db.Uuid
+  chunkId      String @map("chunk_id") @db.Uuid
+  consultantId String @map("consultant_id") @db.Uuid
+  projectId    String @map("project_id") @db.Uuid
+  finding      AssessmentFinding @relation(fields: [consultantId, projectId, findingId], references: [consultantId, projectId, id], onDelete: Restrict, map: "citation_finding_fk")
+  chunk        RetrievalChunk @relation(fields: [consultantId, projectId, chunkId], references: [consultantId, projectId, id], onDelete: Restrict, map: "citation_chunk_fk")
+
+  @@id([findingId, chunkId])
+  @@map("assessment_citations")
+}
+
+model AssessmentReview {
+  findingId    String @map("finding_id") @db.Uuid
+  revision     Int
+  consultantId String @map("consultant_id") @db.Uuid
+  projectId    String @map("project_id") @db.Uuid
+  reviewerName String @map("reviewer_name")
+  reviewDate   DateTime @map("review_date") @db.Date
+  decision     String
+  note         String
+  priority     String?
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  finding      AssessmentFinding @relation(fields: [consultantId, projectId, findingId], references: [consultantId, projectId, id], onDelete: Restrict, map: "review_finding_fk")
+
+  @@id([findingId, revision])
+  @@map("assessment_reviews")
+}
+
+model AssessmentReportVersion {
+  id              String   @id @db.Uuid
+  consultantId    String   @map("consultant_id") @db.Uuid
+  projectId       String   @map("project_id") @db.Uuid
+  assessmentId    String   @map("assessment_id") @db.Uuid
+  version         Int
+  status          String
+  title           String
+  documentControl Json     @map("document_control")
+  sourceState     Json     @map("source_state")
+  sections        Json
+  issuedBy        String?  @map("issued_by")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  assessment      ProjectAssessment @relation(fields: [consultantId, projectId, assessmentId], references: [consultantId, projectId, id], onDelete: Restrict, map: "report_assessment_fk")
+
+  @@unique([assessmentId, version], map: "assessment_report_sequence")
+  @@map("assessment_report_versions")
+}
+
+// Operational usage deliberately contains no prompts, evidence or findings.
+model UsageEvent {
+  id           String    @id @default(uuid()) @db.Uuid
+  consultantId String    @map("consultant_id") @db.Uuid
+  projectId    String    @map("project_id") @db.Uuid
+  taskId       String    @map("task_id") @db.Uuid
+  eventKey     String    @map("event_key")
+  kind         UsageKind
+  tokens       BigInt
+  costGbp      Decimal   @map("cost_gbp") @db.Decimal(18, 6)
+  modelId      String?   @map("model_id") @db.VarChar(80)
+  inputTokens  BigInt?   @map("input_tokens")
+  outputTokens BigInt?   @map("output_tokens")
+  cachedInputTokens BigInt? @map("cached_input_tokens")
+  reasoningTokens BigInt? @map("reasoning_tokens")
+  occurredAt   DateTime  @default(now()) @map("occurred_at") @db.Timestamptz(6)
+  task         AgentTask @relation(fields: [consultantId, projectId, taskId], references: [consultantId, projectId, id], onDelete: Restrict)
+
+  @@unique([taskId, eventKey])
+  @@index([consultantId, projectId, occurredAt], map: "project_usage_event_time")
+  @@map("usage_events")
+}
+
+model AdministrationEvent {
+  id                String      @id @default(uuid()) @db.Uuid
+  administratorId   String      @map("administrator_id") @db.Uuid
+  targetAccountId   String      @map("target_account_id") @db.Uuid
+  action            String
+  previousAllowance Int?        @map("previous_allowance")
+  newAllowance      Int?        @map("new_allowance")
+  createdAt         DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  administrator     UserAccount @relation("Administrator", fields: [administratorId], references: [id], onDelete: Restrict)
+  targetAccount     UserAccount @relation("ManagedAccount", fields: [targetAccountId], references: [id], onDelete: Restrict)
+
+  @@map("administration_events")
+}

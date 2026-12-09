@@ -1,0 +1,24 @@
+# Private evidence processing
+
+PDF, DOCX and XLSX uploads reserve an immutable original in Cloud Storage and queue validation in the same transaction that records the version. The worker leases one current upload and sends its original bytes and media type to a separate Cloud Run service. The parser's service account needs no database login, Storage permission or Secret Manager grant. The processing job keeps the database and Storage permissions. A compromised uploaded document in the parser would therefore lack authority to read other projects' storage or database records.
+
+The parser runs ClamAV against current official signatures and extracts text in a separate bounded process. It returns fixed failure categories and anchored text. It keeps each original and extract in a temporary directory for the duration of the request. A missing, stale or failed scan cannot make a document ready. The worker verifies the returned SHA-256, length, media type and extractor version before accepting it. The database publishes extracts and readiness together only while the same lease, project revision and evidence version are current.
+
+## Build locally
+
+Run from the Cliath repository root. The parser image downloads the scanner packages, fresh official signatures and the hash-pinned Python dependency. The processing image includes the same version of the Cloud SQL Auth Proxy used by the existing development deployment.
+
+```sh
+docker build -f tools/evidence-extractor/Dockerfile -t cliath-evidence-parser:local .
+docker build -f tools/evidence-processor/Dockerfile -t cliath-evidence-processor:local .
+```
+
+Treat these as separately versioned images in Artifact Registry. Refresh the parser image with a fresh signature layer before the two-day signature limit. A cached `freshclam` layer does not refresh the signatures. For the first development exercise, build with a fresh layer, record the image digest and verify the endpoint against fictional evidence. Decide on a signature refresh and revision rollout schedule before enabling unattended processing.
+
+## Guided development rollout
+
+1. In `conductor-482512`, inventory the private bucket, Cloud Run services and jobs, identities, VPC and database. Check whether each matching resource already has a Terraform owner. Apply the new database migrations through the existing private migration job. The queue migration preserves existing staged originals and applies the `cliath_evidence_processor` role.
+2. Reserve a dedicated processing service account and a separate parser service account. Grant the processor read access to the development evidence bucket only. Scope its Cloud SQL Client and Instance User permissions to `cliath-dev-postgres-private`. Register it as a Cloud SQL IAM database user, then grant `cliath_evidence_processor` with `SET TRUE` to its database login. Verify that web and assessment identities cannot invoke the queue's claim or publication functions. The parser identity needs access only to run its own container.
+3. Deploy the parser service with internal ingress, IAM enforcement, one request per instance and no minimum instances. Grant invoker on that specific service to the processing account. Start the scan exercise with 3 GiB and measure memory and scan time with fictional files. The processor fetches an ID token for the exact canonical `run.app` origin. Verify that network traffic reaches the internal service from the job's VPC. One supported path is Direct VPC egress for all traffic with Private Google Access on the source subnet. [ClamAV memory requirements](https://docs.clamav.net/manual/Installing/Docker.html#memory-ram-requirements) · [Private Cloud Run networking](https://docs.cloud.google.com/run/docs/securing/private-networking) · [Service-to-service authentication](https://docs.cloud.google.com/run/docs/authenticating/service-to-service)
+4. Deploy the processor job with a single task, its dedicated identity, a six-minute time limit, and automatic Cloud Run task retries set to zero for the first exercise. The database schedules bounded processing retries. Set `CLIATH_EVIDENCE_BUCKET` to the development evidence bucket, `CLIATH_EVIDENCE_SQL_INSTANCE` to `conductor-482512:europe-west2:cliath-dev-postgres-private`, `CLIATH_EVIDENCE_SQL_USER` to the IAM login without `.gserviceaccount.com`, and `CLIATH_PARSER_ORIGIN` to the parser's canonical HTTPS origin. The job starts the private IAM database proxy on loopback, consumes one eligible job and exits.
+5. Upload one fictional searchable document as the consultant, confirm it is awaiting validation, and run the job once. Confirm the next refresh opens the exact PDF page, Word paragraph or Excel row, and confirm the original downloads byte for byte. Test a changed version, an unavailable scanner and a separate project before allowing unattended runs. The parser's endpoint should also fail an invocation from an identity without its invoker grant.

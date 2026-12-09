@@ -1,0 +1,113 @@
+[
+  {
+    "id": "C01",
+    "claim": "The supplied draft has no research citations or external hyperlinks in its body",
+    "finding_status": "supported",
+    "conditions": "Direct inspection of 52 source-body paragraphs and relationship records.",
+    "sources": [
+      "S01"
+    ]
+  },
+  {
+    "id": "C02",
+    "claim": "Safe maintenance requires a task-specific basis beyond a single criticality score",
+    "finding_status": "supported",
+    "conditions": "HSE guidance supports planned safe work, competence and necessary inspection; no universal schedule is inferred.",
+    "sources": [
+      "S22"
+    ]
+  },
+  {
+    "id": "C03",
+    "claim": "Active scanning can destabilise OT devices",
+    "finding_status": "supported",
+    "conditions": "NIST Rev.3 E.2.3, printed p.209, explicitly discusses safety and integrity effects.",
+    "sources": [
+      "S14"
+    ]
+  },
+  {
+    "id": "C04",
+    "claim": "A universal 5% spares selection is not established by the located evidence",
+    "finding_status": "unsupported by located evidence",
+    "conditions": "A negative search finding, not proof that no supporting source exists.",
+    "sources": [
+      "S01",
+      "S12"
+    ]
+  },
+  {
+    "id": "C05",
+    "claim": "FitSM-1 v3.0.1 is available under CC BY 4.0",
+    "finding_status": "supported",
+    "conditions": "Licence cover and document control inspected; its subject is IT service management.",
+    "sources": [
+      "S13"
+    ]
+  },
+  {
+    "id": "C06",
+    "claim": "BSI lists BS 8536:2022 as current",
+    "finding_status": "supported",
+    "conditions": "Publisher catalogue checked on 12 November 2026; does not verify full requirements.",
+    "sources": [
+      "S07"
+    ]
+  },
+  {
+    "id": "C07",
+    "claim": "ISO published ISO 19650-6 in January 2025",
+    "finding_status": "supported",
+    "conditions": "Official metadata describes collaborative health and safety information across asset lifecycles.",
+    "sources": [
+      "S09"
+    ]
+  },
+  {
+    "id": "C08",
+    "claim": "Government FMS 002 treats portability and information use as asset-data concerns",
+    "finding_status": "supported",
+    "conditions": "Source sections 1.1-1.2 inspected; applicability is within its stated government scope.",
+    "sources": [
+      "S11"
+    ]
+  },
+  {
+    "id": "C09",
+    "claim": "IDS validation cannot on its own establish that an installed asset is correct",
+    "finding_status": "conditionally supported",
+    "conditions": "Inference from the boundary of model-information checking; physical and operational acceptance are separate tests.",
+    "sources": [
+      "S18",
+      "S20"
+    ]
+  },
+  {
+    "id": "C10",
+    "claim": "Brick and Haystack describe building information rather than a complete FM management system",
+    "finding_status": "supported",
+    "conditions": "Primary project documentation describes schemas/semantic models; FM governance must be provided separately.",
+    "sources": [
+      "S15",
+      "S17"
+    ]
+  },
+  {
+    "id": "C11",
+    "claim": "LBNL reports benefits from building analytics among campaign participants",
+    "finding_status": "conditionally supported",
+    "conditions": "Primary author summary supports the reported result; full methods and sample denominators could not be examined in this run. No guaranteed saving is inferred.",
+    "sources": [
+      "S21"
+    ]
+  },
+  {
+    "id": "C12",
+    "claim": "The effectiveness and superiority of Cliath remain untested",
+    "finding_status": "unknown",
+    "conditions": "No pilot data, independent assessor study or comparative outcome study supplied or produced.",
+    "sources": [
+      "S01"
+    ]
+  }
+]

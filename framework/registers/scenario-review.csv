@@ -1,0 +1,13 @@
+﻿scenario_id,hypothetical_case,requirement_ids,expected_interpretation,desk_review,operational_result
+SC01,A tenant relies on a landlord-maintained lift with no direct maintenance contract.,G01 G05 O01 G03,The interface and evidence-access gap stay in scope; lack of direct control is not grounds to omit the dependency.,PASS,not tested
+SC02,An annual specialist engineer badge has had no use for 40 days.,I02 G03,"Require a local, justified access decision; do not automatically revoke it under a universal 30-day rule.",PASS,not tested
+SC03,A user without a smartphone reports a dangerous spill.,H03 G03,Provide a usable reporting route and emergency triage; a QR-only scheme fails the requirement.,PASS,not tested
+SC04,Energy consumption falls while minimum ventilation is reduced.,S02 H02 G03,A health/service failure cannot be reported as an unqualified successful efficiency change.,PASS,not tested
+SC05,An export retains all rows but drops units and asset relationships.,D06 D02 D04,File existence and row count are insufficient; the reconciliation test identifies the failed exchange.,PASS,not tested
+SC06,"A critical inspection has no current evidence, while most other requirements look good.",G03 G07,Record unknown/critical exception and escalation; prevent an unqualified readiness statement and any offsetting average.,PASS,not tested
+SC07,An active security scanner is proposed for a fragile production controller.,I03 I01 A05,"Require competent OT review, safe method, authorisation and recovery; adopting Cliath grants no authority to execute.",PASS,not tested
+SC08,A replacement unit is installed but workers retrieve the old approved drawing.,D03 G08 O03,Operational acceptance and obsolete-issue control require correction; completed installation alone is insufficient.,PASS,not tested
+SC09,A model passes IDS but the physical asset is wrongly installed.,D04 O03 H02,Keep model-rule compliance separate from competent physical and operational acceptance.,PASS,not tested
+SC10,The organisation has no building network and a small paper-based service.,I01 D01 D03 D06,"Record actual manual/isolated scope and justified controls; no sensor, BIM or network purchase is mandated.",PASS,not tested
+SC11,A one-page emergency card is inaccessible during a network failure.,A03 D05 A05,Offline usable instructions and restoration evidence are needed; page count alone does not demonstrate readiness.,PASS,not tested
+SC12,A quiet room appears rarely occupied and is selected for removal.,H01 H04 G06,"Review access, user needs and resilience purpose; utilisation alone cannot justify the change.",PASS,not tested

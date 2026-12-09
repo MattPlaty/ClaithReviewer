@@ -1,0 +1,9 @@
+{
+  "name": "cliath-evidence-processor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "pg": "8.16.3"
+  }
+}
