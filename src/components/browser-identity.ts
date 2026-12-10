@@ -25,6 +25,7 @@ export interface TotpResolver {
 
 export interface TotpSecret {
   secretKey: string;
+  generateQrCodeUrl(accountName?: string, issuer?: string): string;
 }
 
 interface BrowserAuthModule {
