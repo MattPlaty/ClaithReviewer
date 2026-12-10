@@ -1,5 +1,6 @@
 "use client";
 
+
 import { useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import {
@@ -16,6 +17,7 @@ import type {
 import { SignedInWorkspace } from "./workspace-views.tsx";
 import { workspaceApi } from "./workspace-api.ts";
 import type { AccountRole } from "./workspace-api.ts";
+import { QRCodeCanvas } from "qrcode.react";
 
 type SignInStep =
   | { kind: "password" }
@@ -214,13 +216,30 @@ export function WorkspaceApp({ configuration, children }: {
               <h2>Set up an authenticator</h2>
               <p className="muted">Add a time-based account in your authenticator app. Enter its six-digit code to finish setup.</p>
               {step.secret
-                ? <p className="notice setup-key"><strong>Setup key</strong><code>{step.secret.secretKey}</code></p>
+                ? (
+                    <div>
+                      <QRCodeCanvas
+                        value={step.secret.generateQrCodeUrl(step.user.email ?? undefined, "Cliath")}
+                        size={216}
+                        marginSize={4}
+                        role="img"
+                        aria-label="Cliath authenticator setup QR code"
+                      />
+                      <details>
+                        <summary>Use a setup key instead</summary>
+                        <p className="notice setup-key">
+                          <strong>Setup key</strong>
+                          <code>{step.secret.secretKey}</code>
+                        </p>
+                      </details>
+                    </div>
+                  )
                 : <button className="button primary" disabled={busy} onClick={() => run(async () => {
                   const { authenticationSdk } = await identity();
                   const session = await authenticationSdk.multiFactor(step.user).getSession();
                   const secret = await authenticationSdk.TotpMultiFactorGenerator.generateSecret(session);
                   setStep({ ...step, secret });
-                })}>Show setup key</button>}
+                })}>Show QR code</button>}
             </>
           )}
           {step.kind === "challenge" && (
