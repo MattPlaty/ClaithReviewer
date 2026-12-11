@@ -1,7 +1,7 @@
 BEGIN;
 
--- Accept the provisional guide before switching the web and worker. The existing
--- baseline check also keeps the old web revision usable during rollout and rollback.
+-- Require the Cliath Guide for baseline and targeted assessments.
+-- Evidence discovery uses an empty guide selection.
 CREATE OR REPLACE FUNCTION public.cliath_register_assessment_task() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 DECLARE
@@ -24,11 +24,8 @@ BEGIN
     END IF;
 
     IF jsonb_array_length(NEW.input -> 'evidenceVersionIds') NOT BETWEEN 1 AND 25
-        OR (mode = 'baseline' AND NOT (
-            brief -> 'standards' = '["Cliath Guide"]'::jsonb
-            OR brief -> 'standards' ? 'ISO 41001'
-        ))
-        OR (mode = 'targeted' AND jsonb_array_length(brief -> 'standards') < 1)
+        OR (mode IN ('baseline', 'targeted')
+            AND (brief -> 'standards') IS DISTINCT FROM '["Cliath Guide"]'::jsonb)
         OR (mode = 'discovery' AND jsonb_array_length(brief -> 'standards') <> 0)
         OR (mode <> 'baseline' AND (
             NOT COALESCE(length(btrim(brief ->> 'purpose')) BETWEEN 1 AND 4000, false)

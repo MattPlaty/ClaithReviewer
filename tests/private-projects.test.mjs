@@ -923,6 +923,51 @@ test("unusable question answer text fails securely and settles the received usag
   }
 });
 
+test("blocked assessment and question packets release their reservations before any network call", async () => {
+  const owner = await provisionPrivateProject();
+  const evidence = await storeSyntheticEvidence(owner, owner.project, "Fictional work order labelled ISO 41001.");
+  const reservation = { tokens: "15000", costGbp: "0.20" };
+  const assessment = await createAgentTask(database, owner.identity, owner.project.id, randomUUID(), {
+    taskType: "evidence_review",
+    assessment: {
+      mode: "baseline", title: "Fictional work order assessment", scope: "Maintenance",
+      audience: "internal", standards: ["Cliath Guide"],
+    },
+    evidenceVersionIds: [evidence.evidenceId],
+  }, reservation);
+  const question = await createAgentTask(database, owner.identity, owner.project.id, randomUUID(), {
+    taskType: "project_question",
+    questionScope: "library",
+    question: "How does the Cliath Guide relate to BS 8536?",
+  }, reservation);
+
+  const origin = "https://cliath-agent-a1.europe-west2.run.app";
+  let networkCalls = 0;
+  const recordNetworkCall = async () => {
+    networkCalls += 1;
+    throw new Error("Blocked packets must never make a network request.");
+  };
+  const assessmentAgent = cloudAssessmentAgent(origin, recordNetworkCall);
+  const questionAgent = cloudQuestionAgent(origin, recordNetworkCall);
+
+  for (const task of [assessment, question]) {
+    const execute = () => runProjectAgentTask(database, task.id, assessmentAgent, questionAgent);
+    assert.equal((await execute()).status, "failed");
+    assert.equal((await execute()).status, "failed");
+
+    const saved = await database.query("SELECT checkpoint ->> 'reason' AS reason FROM agent_tasks WHERE id = $1", [task.id]);
+    assert.equal(saved.rows[0].reason, "agent_content_blocked");
+    const ledger = await database.query(
+      "SELECT kind, tokens::text FROM usage_events WHERE task_id = $1 ORDER BY kind::text", [task.id],
+    );
+    assert.deepEqual(ledger.rows, [
+      { kind: "released", tokens: reservation.tokens },
+      { kind: "reserved", tokens: reservation.tokens },
+    ]);
+  }
+  assert.equal(networkCalls, 0);
+});
+
 test("assessment service and web intake require separate, explicit configurations", () => {
   const environment = {
     DATABASE_URL: "postgresql://cliath-dev-worker%40conductor-482512.iam@127.0.0.1:5432/cliath",

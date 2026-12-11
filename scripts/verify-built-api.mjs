@@ -124,7 +124,7 @@ try {
 
   const question = await fetch(`${serviceOrigin}/api${savedProject}/questions`, {
     method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": savedItemId },
-    body: '{"scope":"library","question":"What is ISO 41001?"}', signal: AbortSignal.timeout(2000),
+    body: '{"scope":"library","question":"How does the Cliath Guide use linked conditions?"}', signal: AbortSignal.timeout(2000),
   });
   assert.equal(question.status, 503);
   assert.deepEqual(await question.json(), { error: "application_not_configured" });

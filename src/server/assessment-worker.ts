@@ -7,6 +7,7 @@ import type { AssessmentUsageReceipt } from "./assessment-usage-receipt.ts";
 import type { ProjectQuestionScope } from "../domain/project-questions.ts";
 import { checkAssessmentDraft, InvalidAssessmentResult } from "./assessment-agent-result.ts";
 import type { AssessmentSource, CheckedAssessment, PinnedRequirement } from "./assessment-agent-result.ts";
+import { AgentContentBlockedError } from "./assessment-agent-transport.ts";
 import { readProjectAssessmentInput } from "./assessment-intake.ts";
 import type { Database, Queryable } from "./database.ts";
 import { checkQuestionAnswer, prepareQuestionWork } from "./project-question-work.ts";
@@ -211,11 +212,30 @@ async function saveDraft(transaction: Queryable, packet: AssessmentAgentPacket, 
   return assessmentId;
 }
 
+async function settleBlockedAgentRequest(database: Database, taskId: string, leaseToken: string) {
+  return database.transaction(async (transaction) => {
+    const access = await accessTask(transaction, taskId, leaseToken);
+    if (access.status !== "authorised" && access.status !== "stale") {
+      return { status: access.status };
+    }
+
+    const status = access.status === "stale" ? "cancelled" : "failed";
+    await settleTask(transaction, taskId, status, { reason: "agent_content_blocked" });
+    return { status };
+  });
+}
+
 async function finishProjectQuestion(database: Database, work: PreparedQuestion, scope: ProjectQuestionScope,
   leaseToken: string, executeQuestion: QuestionAgent) {
   const { packet, caseBasis, sourceLinks, localAnswer } = work;
   const signal = AbortSignal.timeout(120000);
-  const response = localAnswer ? undefined : await executeQuestion(structuredClone(packet), signal);
+  let response: Awaited<ReturnType<QuestionAgent>> | undefined;
+  try {
+    response = localAnswer ? undefined : await executeQuestion(structuredClone(packet), signal);
+  } catch (error) {
+    if (!(error instanceof AgentContentBlockedError)) throw error;
+    return settleBlockedAgentRequest(database, packet.taskId, leaseToken);
+  }
   signal.throwIfAborted();
   const usage = readAssessmentUsageReceipt(response?.usage);
   const validReceipt = response?.usage === undefined || (usage && withinReservation(usage, packet.reservation));
@@ -285,7 +305,13 @@ export async function runProjectAgentTask(database: Database, identifier: string
 
   const { packet } = claim;
   const signal = AbortSignal.timeout(120000);
-  const response = await executeAgent(structuredClone(packet), signal);
+  let response: Awaited<ReturnType<AssessmentAgent>>;
+  try {
+    response = await executeAgent(structuredClone(packet), signal);
+  } catch (error) {
+    if (!(error instanceof AgentContentBlockedError)) throw error;
+    return settleBlockedAgentRequest(database, taskId, claim.leaseToken);
+  }
   signal.throwIfAborted();
   const usage = readAssessmentUsageReceipt(response.usage);
   let draft: CheckedAssessment | undefined;

@@ -197,7 +197,7 @@ function AssessmentIntake({ request, projectPath, projectScope, onSubmitted, onC
           </label>
           <label>Document purpose <textarea name="purpose" maxLength={4000} rows={3} required /></label>
         </>}
-        {mode !== "discovery" && <p><strong>Assessment guide</strong> {cliathGuideName} (provisional)</p>}
+        {mode !== "discovery" && <p><strong>Assessment guide</strong> Cliath Framework v0.2</p>}
         <fieldset className="assessment-choice-group">
           <legend>Project evidence</legend>
           <RequestStatus result={evidence} label="project evidence" />

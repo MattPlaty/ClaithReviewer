@@ -9,6 +9,19 @@ export const agentQuestionPath = "/internal/questions/v1";
 const maximumPacketBytes = 2 * 1024 * 1024;
 const maximumReplyBytes = 4 * 1024 * 1024;
 
+const restrictedStandardsReferences = [
+  /\bISO(?=\b|\d)/i,
+  /\bBS(?:[\s-]*EN)?[\s-]*\d{3,5}\b/i,
+  /\b(?:BSI|British[\s-]+Standards)\b/i,
+  /\b(?:iso\.org|bsigroup\.com)\b/i,
+];
+
+export class AgentContentBlockedError extends Error {
+  constructor() {
+    super("This request refers to external standards. Use Cliath Framework v0.2.");
+  }
+}
+
 function cloudAgentTransport(origin: string, path: string, resultField: "draft" | "answer", fetchResponse: typeof fetch) {
   const audience = canonicalCloudRunOrigin(origin);
   if (!audience) throw new Error("assessment_adapter_origin_invalid");
@@ -18,6 +31,10 @@ function cloudAgentTransport(origin: string, path: string, resultField: "draft" 
   return async (packet: { taskId: string }, signal: AbortSignal) => {
     const body = JSON.stringify(packet);
     if (Buffer.byteLength(body, "utf8") > maximumPacketBytes) throw new Error("assessment_packet_limit_exceeded");
+        const textForPolicy = body.normalize("NFKC").replace(/\\[nrt]/g, " ");
+    if (restrictedStandardsReferences.some((pattern) => pattern.test(textForPolicy))) {
+      throw new AgentContentBlockedError();
+    }
     const response = await fetchResponse(endpoint, {
       method: "POST", signal, redirect: "error", cache: "no-store",
       headers: { Authorization: `Bearer ${await token(signal)}`, "Content-Type": "application/json", "Idempotency-Key": packet.taskId },
