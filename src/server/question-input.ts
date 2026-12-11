@@ -6,7 +6,7 @@ import { requireIdentifier, requireText } from "./validation.ts";
 export function readQuestionScope(scope: unknown, assessmentId?: unknown): ProjectQuestionScope {
   if (scope === "assessment") return { questionScope: scope, assessmentId: requireIdentifier(assessmentId) };
   if (scope === "library" && assessmentId === undefined) return { questionScope: scope };
-  throw new ApplicationError(400, "invalid_question_scope", "Choose the standards library or one completed assessment.");
+  throw new ApplicationError(400, "invalid_question_scope", "Choose the guidance library or one completed assessment.");
 }
 
 export function readQuestionInput(question: unknown, scope: unknown, assessmentId?: unknown) {

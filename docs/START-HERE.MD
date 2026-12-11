@@ -1,4 +1,4 @@
-Cliath is an ISO 41001-led facilities management assessment workbench. Consultants organise evidence in private client workspaces, request assessments, review findings and prepare reports.
+Cliath is a facilities management assessment workbench based on Cliath Framework v0.2.
 
 [Start here](docs/START-HERE.md) for local setup, project architecture and the agent integration guide.
 

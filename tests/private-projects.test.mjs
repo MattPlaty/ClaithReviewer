@@ -525,7 +525,7 @@ async function storeSyntheticEvidence(consultant, project, content, documentId =
 
 function assessmentDraft(packet) {
   const requirement = packet.requirements.find((entry) => entry.id === "O03");
-  const standard = packet.assessment.standards[0] ?? "ISO 41001";
+  const standard = packet.assessment.standards[0] ?? "Cliath Guide";
   const proposal = { applicability: "applicable", requiredOutcomeUnmet: true, materialUnknown: true,
     unresolvedContradiction: false, localOutcome: "demonstrated", proposedIntegratedOutcome: "demonstrated",
     conditions: requirement.conditions.map((condition) => ({ id: condition.id, applicability: "applicable",
@@ -550,7 +550,7 @@ test("private Cloud Tasks dispatch recovers lost acknowledgements without repeat
   const outside = await storeSyntheticEvidence(owner, otherProject, "Unselected confidential fixture.");
   const original = await createAgentTask(database, owner.identity, owner.project.id, randomUUID(), {
     taskType: "evidence_review", evidenceVersionIds: [selected.evidenceId], assessment: { mode: "baseline",
-      title: "Dispatch delivery exercise", scope: "Work order only", audience: "internal", standards: ["ISO 41001"] },
+      title: "Dispatch delivery exercise", scope: "Work order only", audience: "internal", standards: ["Cliath Guide"] },
   }, { tokens: "15000", costGbp: "0.20" });
 
   const dispatchOrigin = "https://cliath-dispatch-a1.europe-west2.run.app";
@@ -692,7 +692,7 @@ test("project usage reconciles recorded receipts, calendar periods and current f
   const reserve = { tokens: "1000", costGbp: "0.2" };
   const measured = await createAgentTask(database, owner.identity, owner.project.id, randomUUID(), {
     taskType: "evidence_review", evidenceVersionIds: [selected.evidenceId], assessment: { mode: "baseline",
-      title: "Unlisted assessment title", scope: "Unlisted scope", audience: "internal", standards: ["ISO 41001"] },
+      title: "Unlisted assessment title", scope: "Unlisted scope", audience: "internal", standards: ["Cliath Guide"] },
   }, reserve);
   const workerUsage = { tokens: "200", costGbp: "0.000123", modelId: "example/test-model", inputTokens: "120",
     outputTokens: "80", cachedInputTokens: "999", reasoningTokens: "0" };
@@ -847,10 +847,10 @@ test("private model questions preserve scope, cite exact records and settle dela
   const run = await database.query("SELECT finished_at FROM assessment_task_runs WHERE task_id = $1", [task.id]);
   assert.ok(run.rows[0].finished_at);
 
-  const library = await (await request(collection, { body: { scope: "library", question: "What is ISO 41001?" }, key: randomUUID() })).json();
+  const library = await (await request(collection, { body: { scope: "library", question: "What is Cliath Guide?" }, key: randomUUID() })).json();
   assert.equal((await runProjectAgentTask(database, library.id, assessmentOnly, async (packet) => {
     assert.equal(packet.scope, "library");
-    assert.ok(packet.sources.some((source) => source.title.includes("ISO 41001")));
+    assert.ok(packet.sources.some((source) => source.title.includes("Cliath Guide")));
     assert.doesNotMatch(JSON.stringify(packet), /Authorised passage|Unselected secret|Sibling secret|Synthetic account/);
     return { answer: { status: "answered", sections: [{ text: "Use the FM management system guidance.", sourceIds: ["S1"] }] } };
   })).status, "succeeded");
@@ -882,7 +882,7 @@ test("private model questions preserve scope, cite exact records and settle dela
   assert.equal((await (await request(`${collection}/${unknown.id}`)).json()).answer.status, "insufficient_sources");
   await storeSyntheticEvidence(owner, owner.project, "Replacement evidence", selected.documentId, 2);
   assert.equal((await request(collection, { body: question, key: randomUUID() })).status, 409);
-  const conformity = await request(collection, { body: { scope: "library", question: "Does our site comply with ISO 41001?" }, key: randomUUID() });
+  const conformity = await request(collection, { body: { scope: "library", question: "Does our site comply with Cliath Guide?" }, key: randomUUID() });
   assert.equal(conformity.status, 202);
   const conformityQuestion = await conformity.json();
   assert.equal((await runProjectAgentTask(database, conformityQuestion.id, assessmentOnly, assessmentOnly)).status, "succeeded");
@@ -903,7 +903,7 @@ test("unusable question answer text fails securely and settles the received usag
   for (const invalidCharacter of [String.fromCharCode(0), String.fromCharCode(0xd800)]) {
     const queued = await route(new Request(collection, { method: "POST",
       headers: { ...headers, "Idempotency-Key": randomUUID() },
-      body: JSON.stringify({ scope: "library", question: "What is ISO 41001?" }) }));
+      body: JSON.stringify({ scope: "library", question: "What is Cliath Guide?" }) }));
     assert.equal(queued.status, 202);
     const { id } = await queued.json();
     const { status } = await runProjectAgentTask(database, id, noAssessment, async (packet) => {
@@ -921,6 +921,51 @@ test("unusable question answer text fails securely and settles the received usag
       { kind: "consumed", tokens: "120" }, { kind: "released", tokens: "500" }, { kind: "reserved", tokens: "500" },
     ]);
   }
+});
+
+test("blocked assessment and question packets release their reservations before any network call", async () => {
+  const owner = await provisionPrivateProject();
+  const evidence = await storeSyntheticEvidence(owner, owner.project, "Fictional work order labelled ISO 41001.");
+  const reservation = { tokens: "15000", costGbp: "0.20" };
+  const assessment = await createAgentTask(database, owner.identity, owner.project.id, randomUUID(), {
+    taskType: "evidence_review",
+    assessment: {
+      mode: "baseline", title: "Fictional work order assessment", scope: "Maintenance",
+      audience: "internal", standards: ["Cliath Guide"],
+    },
+    evidenceVersionIds: [evidence.evidenceId],
+  }, reservation);
+  const question = await createAgentTask(database, owner.identity, owner.project.id, randomUUID(), {
+    taskType: "project_question",
+    questionScope: "library",
+    question: "How does the Cliath Guide relate to BS 8536?",
+  }, reservation);
+
+  const origin = "https://cliath-agent-a1.europe-west2.run.app";
+  let networkCalls = 0;
+  const recordNetworkCall = async () => {
+    networkCalls += 1;
+    throw new Error("Blocked packets must never make a network request.");
+  };
+  const assessmentAgent = cloudAssessmentAgent(origin, recordNetworkCall);
+  const questionAgent = cloudQuestionAgent(origin, recordNetworkCall);
+
+  for (const task of [assessment, question]) {
+    const execute = () => runProjectAgentTask(database, task.id, assessmentAgent, questionAgent);
+    assert.equal((await execute()).status, "failed");
+    assert.equal((await execute()).status, "failed");
+
+    const saved = await database.query("SELECT checkpoint ->> 'reason' AS reason FROM agent_tasks WHERE id = $1", [task.id]);
+    assert.equal(saved.rows[0].reason, "agent_content_blocked");
+    const ledger = await database.query(
+      "SELECT kind, tokens::text FROM usage_events WHERE task_id = $1 ORDER BY kind::text", [task.id],
+    );
+    assert.deepEqual(ledger.rows, [
+      { kind: "released", tokens: reservation.tokens },
+      { kind: "reserved", tokens: reservation.tokens },
+    ]);
+  }
+  assert.equal(networkCalls, 0);
 });
 
 test("assessment service and web intake require separate, explicit configurations", () => {
@@ -962,8 +1007,8 @@ test("all three project assessment modes preserve scope and publish one reviewed
   }
   const base = { title: "Fictional maintenance assessment", scope: "Plant maintenance at the north building", audience: "internal" };
   const reviews = [
-    { mode: "baseline", standards: ["ISO 41001", "ISO 19650-1", "ISO 19650-3"] },
-    { mode: "targeted", standards: ["ISO 19650-3"], profile: "procedure-plan", purpose: "Verify the record control." },
+    { mode: "baseline", standards: ["Cliath Guide"] },
+    { mode: "targeted", standards: ["Cliath Guide"], profile: "procedure-plan", purpose: "Verify the record control." },
     { mode: "discovery", standards: [], profile: "auto", purpose: "Find potential uses for the record." },
   ];
   const baseRequest = { assessment: { ...base, ...reviews[0] }, evidenceVersionIds: [selected.evidenceId] };
@@ -972,7 +1017,9 @@ test("all three project assessment modes preserve scope and publish one reviewed
   assert.equal((await send(path, "POST", baseRequest, randomUUID(), "admin")).status, 403);
   assert.equal((await send(path, "POST", { ...baseRequest, evidenceVersionIds: [privateToOther.evidenceId] }, randomUUID())).status, 409);
   assert.equal((await send(path, "POST", { ...baseRequest, assessment: { ...base, ...reviews[2],
-    standards: ["ISO 41001"] } }, randomUUID())).status, 400);
+    standards: ["Cliath Guide"] } }, randomUUID())).status, 400);
+  assert.equal((await send(path, "POST", { ...baseRequest, assessment: { ...baseRequest.assessment,
+    standards: ["Unsupported guide"] } }, randomUUID())).status, 400);
 
   let runs = 0;
   for (const mode of reviews) {
@@ -1013,6 +1060,7 @@ test("all three project assessment modes preserve scope and publish one reviewed
     assert.deepEqual(saved.findings[0].reviewDetails.frameworkResult, mode.mode === "baseline" ? {
       applicability: "applicable", localOutcome: "demonstrated", integratedOutcome: "not demonstrated",
     } : undefined);
+    assert.equal(saved.findings[0].reviewDetails.standard, "Cliath Guide");
     assert.equal(saved.findings[0].reviewDetails.candidate, mode.mode === "discovery");
     assert.equal(saved.findings[0].citations[0].excerpt, "fictional maintenance activity");
     assert.equal(saved.officialUseEligible, false);
@@ -1064,7 +1112,7 @@ test("assessment leases reject invented citations and retire stale provider resp
   const selected = await storeSyntheticEvidence(owner, owner.project, "selected original material");
   const unselected = await storeSyntheticEvidence(owner, owner.project, "unselected private material");
   const assessment = { mode: "targeted", title: "Fictional source check", scope: "One selected building",
-    audience: "internal", standards: ["ISO 41001"], purpose: "Check this record.", profile: "auto" };
+    audience: "internal", standards: ["Cliath Guide"], purpose: "Check this record.", profile: "auto" };
   async function request() {
     return createAgentTask(database, owner.identity, projectId, randomUUID(), {
       taskType: "evidence_review", assessment, evidenceVersionIds: [selected.evidenceId],
@@ -1610,16 +1658,16 @@ test("a scoped assessment preserves named decisions and invalidates reviews of r
   assert.equal(library.requirements[0].id, "O03");
   assert.ok(library.requirements[0].conditions.length > 0);
   assert.equal(library.standards.length, 0);
-  const standard = await (await request(knowledgePath, { scope: "library", query: "41001" })).json();
-  assert.equal(standard.standards[0].id, "ISO 41001");
+  const standard = await (await request(knowledgePath, { scope: "library", query: "Cliath Guide" })).json();
+  assert.equal(standard.standards[0].id, "Cliath Guide");
   const guidance = await (await request(knowledgePath, {
-    scope: "library", query: "How do ISO 41001 and ISO 19650-3 work together?",
+    scope: "library", query: "How does the Cliath Guide use linked conditions?",
   })).json();
-  assert.equal(guidance.guidance.title, "Use the standards together");
-  assert.deepEqual(guidance.standards.map((guide) => guide.id), ["ISO 41001", "ISO 19650"]);
-  assert.ok(guidance.guidance.sources.some((source) => source.href === "https://www.iso.org/standard/19650-3"));
+  assert.equal(guidance.guidance.title, "Connect evidence across controls");
+  assert.deepEqual(guidance.standards.map((guide) => guide.id), ["Cliath Guide"]);
+  assert.ok(guidance.guidance.sources.some((source) => source.href.endsWith("/framework/Cliath-Evidence-and-Interactions-Guide-v0.2.md")));
   const conformity = await (await request(knowledgePath, {
-    scope: "library", query: "Does our building comply with ISO 41001?",
+    scope: "library", query: "Does our building comply with Cliath Guide?",
   })).json();
   assert.equal(conformity.guidance.requiresAssessment, true);
   assert.doesNotMatch(JSON.stringify(conformity), /Check the work order completion date/);

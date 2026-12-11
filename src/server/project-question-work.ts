@@ -127,5 +127,5 @@ type QuestionSourceLink = Pick<QuestionSource, "title" | "href">;
 
 export const noQuestionSources: ProjectQuestionAnswer = {
   status: "insufficient_sources",
-  sections: [{ text: "No relevant records were found for this question. Try a standard number, an FM topic or a finding reference.", sources: [] }],
+  sections: [{ text: "No relevant records were found for this question. Try a Cliath requirement ID, an FM topic or a finding reference.", sources: [] }],
 };

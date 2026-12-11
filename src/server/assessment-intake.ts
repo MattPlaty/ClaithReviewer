@@ -1,7 +1,7 @@
 import {
-  assessmentAudienceLabels, assessmentStandards, baselineStandards, documentProfiles, maximumAssessmentSources,
+  assessmentAudienceLabels, cliathGuideName, documentProfiles, maximumAssessmentSources,
 } from "../domain/assessment-catalogue.ts";
-import type { AssessmentAudience, AssessmentBrief, AssessmentStandard } from "../domain/assessment-catalogue.ts";
+import type { AssessmentAudience, AssessmentBrief } from "../domain/assessment-catalogue.ts";
 import { ApplicationError } from "./application-error.ts";
 import { requireIdentifier, requireText } from "./validation.ts";
 
@@ -40,25 +40,20 @@ export function readAssessmentBrief(value: unknown): AssessmentBrief {
     audience: brief.audience as AssessmentAudience,
   };
 
-  const availableStandards: readonly AssessmentStandard[] = mode === "baseline" ? baselineStandards : assessmentStandards;
   const selected = brief.standards;
-  if (!Array.isArray(selected) || selected.length > availableStandards.length ||
-      selected.some((standard) => !availableStandards.includes(standard))) invalidAssessment("Choose the supported standards for this mode.");
-  const standards = availableStandards.filter((standard) => selected.includes(standard));
-
-  if (mode === "baseline") {
-    if (!standards.includes("ISO 41001")) invalidAssessment("Include ISO 41001 in the baseline assessment.");
-    return { ...common, mode, standards };
+  if (!Array.isArray(selected)) invalidAssessment("Provide the assessment guide selection.");
+  if (mode === "discovery") {
+    if (selected.length) invalidAssessment("Leave the guide selection empty for evidence discovery.");
+  } else if (selected.length !== 1 || selected[0] !== cliathGuideName) {
+    invalidAssessment(`Select ${cliathGuideName} as the assessment guide.`);
   }
+
+  if (mode === "baseline") return { ...common, mode, standards: [cliathGuideName] };
 
   const profile = documentProfiles.find((candidate) => candidate.id === brief.profile);
   if (!profile) invalidAssessment("Choose a document profile.");
   const purpose = assessmentText(brief.purpose, "Document purpose", 4000);
-  if (mode === "targeted") {
-    if (!standards.length) invalidAssessment("Select at least one target standard.");
-    return { ...common, mode, standards, profile: profile.id, purpose };
-  }
-  if (standards.length) invalidAssessment("Evidence discovery considers candidate uses across the available standards.");
+  if (mode === "targeted") return { ...common, mode, standards: [cliathGuideName], profile: profile.id, purpose };
   return { ...common, mode, standards: [], profile: profile.id, purpose };
 }
 

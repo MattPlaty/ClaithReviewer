@@ -1,11 +1,5 @@
-// These are assessment prompts, not a list of documents mandated by a standard.
-export const assessmentStandards = [
-  "ISO 41001", "ISO 19650-1", "ISO 19650-3", "ISO 19650-2",
-  "BS 8536", "ISO 55001", "ISO/IEC 42001"
-] as const;
-
-export const baselineStandards = ["ISO 41001", "ISO 19650-1", "ISO 19650-3", "ISO 19650-2", "BS 8536"] as const;
-export const defaultBaselineStandards = baselineStandards.slice(0, 3);
+export const cliathGuideName = "Cliath Guide";
+export const assessmentStandards = [cliathGuideName] as const;
 
 export const assessmentModes = ["baseline", "targeted", "discovery"] as const;
 export const assessmentModeLabels = {
@@ -81,9 +75,9 @@ interface AssessmentScope {
   audience: AssessmentAudience;
 }
 
-export type AssessmentBrief = AssessmentScope & (
-  | { mode: "baseline"; standards: AssessmentStandard[] }
-  | { mode: "targeted"; standards: AssessmentStandard[]; profile: DocumentProfile; purpose: string }
+export type AssessmentBrief<Standard extends string = AssessmentStandard> = AssessmentScope & (
+  | { mode: "baseline"; standards: Standard[] }
+  | { mode: "targeted"; standards: Standard[]; profile: DocumentProfile; purpose: string }
   | { mode: "discovery"; standards: []; profile: DocumentProfile; purpose: string }
 );
 

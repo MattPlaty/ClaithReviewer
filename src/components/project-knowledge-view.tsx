@@ -24,11 +24,11 @@ export function ProjectKnowledgeView({ request, path, initialAssessmentId, secti
   return <div className="project-knowledge">
     <div className="knowledge-header">
       {section === "search" ? <div><h2>FM knowledge search</h2><p>Find guidance, review decisions and the evidence behind them.</p></div>
-        : <div><h2>Knowledge</h2><p>Explore standards and the relationships between project evidence, findings and reports.</p></div>}
+        : <div><h2>Knowledge</h2><p>Explore guidance and the relationships between project evidence, findings and reports.</p></div>}
       <fieldset className="knowledge-scope">
         <legend>Search scope</legend>
         <label><input type="radio" name="knowledge-scope" checked={scope === "library"}
-          onChange={() => setScope("library")} /> Standards library</label>
+          onChange={() => setScope("library")} /> Guidance library</label>
         <label><input type="radio" name="knowledge-scope" checked={scope === "assessment"}
           onChange={() => setScope("assessment")} /> Project assessment</label>
       </fieldset>
@@ -100,9 +100,9 @@ function KnowledgeSearch({ request, path, scope, assessmentId }: {
 
   return <div className="knowledge-search">
     <form className="form-stack compact knowledge-query" onSubmit={submit} role="search">
-      <label>{scope === "library" ? "Search standards and requirements" : "Search this assessment"}
+      <label>{scope === "library" ? "Search guidance and requirements" : "Search this assessment"}
         <input type="search" value={query} maxLength={maximumKnowledgeQueryLength} onChange={(event) => setQuery(event.target.value)}
-          placeholder={scope === "library" ? "How do ISO 41001 and ISO 19650 work together?" : "F-001, reviewer or document text"} />
+          placeholder={scope === "library" ? "How does the Cliath Guide use linked conditions?" : "F-001, reviewer or document text"} />
       </label>
       <button className="button primary">Search</button>
       {submitted.query && <button type="button" className="button secondary" onClick={() => search("")}>Clear search</button>}
@@ -147,17 +147,15 @@ function LibraryResults({ library, query, onSearch }: {
   return <div className="knowledge-results" key={query}>
     {query && <p className="muted" role="status">{count ? `${count} ${count === 1 ? "record" : "records"} for “${query}”`
       : library.guidance ? "No additional library records matched the search."
-      : `No matches for “${query}”. Try a standard number, requirement ID or subject.`}</p>}
-    {!!library.standards.length && <Panel title="FM standards guidance">
-      <p className="muted knowledge-intro">Consultant notes on how to use each standard. Follow the publisher link for the standard and its edition.</p>
+      : `No matches for “${query}”. Try a requirement ID or subject.`}</p>}
+    {!!library.standards.length && <Panel title="Assessment guidance">
+      <p className="muted knowledge-intro">The provisional Cliath Guide supports evidence review and records the limits of an assessment.</p>
       <div className="knowledge-library-grid">{library.standards.map((standard) => <article key={standard.id}>
         <p className="eyebrow">{standard.id}</p>
         <h3>{standard.title}</h3>
         <p>{standard.summary}</p>
         <p><strong>Evidence to look for</strong> {standard.evidence}</p>
-        <div className="knowledge-related" aria-label={`Related to ${standard.id}`}>{standard.related.map((related) =>
-          <button key={related} type="button" className="text-button" onClick={() => onSearch(related)}>{related}</button>)}</div>
-        <a className="back-link" href={standard.sourceUrl} target="_blank" rel="noreferrer">Publisher record for {standard.id}</a>
+        <a className="back-link" href={standard.sourceUrl} target="_blank" rel="noreferrer">Read the {standard.id}</a>
       </article>)}</div>
     </Panel>}
     {library.framework && !!library.requirements.length && <Panel title={`${library.framework.name} framework ${library.framework.version}`}>

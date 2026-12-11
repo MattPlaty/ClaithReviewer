@@ -4,7 +4,7 @@ import type { ReportCitation, ReportDocumentControl, ReportFinding, ReportSectio
 // The original FM Assurance report blueprint groups findings into these topics.
 // The historical reference supplied structure only. Its client assertions stay out of this report.
 const reportTopics: ReadonlyArray<readonly [string, RegExp]> = [
-  ["ISO standards", /standard adoption|iso standards/i],
+  ["Assessment criteria", /assessment criteria|guide adoption|standard adoption/i],
   ["Management systems", /context|scope|internal audit/i],
   ["Leadership - organisational structure", /roles|escalation|structure/i],
   ["Leadership - reporting hierarchy", /reporting hierarchy/i],
