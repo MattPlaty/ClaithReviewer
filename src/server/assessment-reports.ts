@@ -263,7 +263,7 @@ export async function changeAssessmentReport(database: Database, identity: Verif
     const reportResult = await transaction.query<StoredReport>(
       `INSERT INTO assessment_report_versions (id, consultant_id, project_id, assessment_id, version,
          status, title, document_control, source_state, sections, issued_by)
-       SELECT $1, $2, $3, $4, $5, $6, 'ISO 41001 Review Report', $7::jsonb, $8::jsonb, $9::jsonb, $10
+       SELECT $1, $2, $3, $4, $5, $6, 'Cliath Guide Review Report', $7::jsonb, $8::jsonb, $9::jsonb, $10
        WHERE public.cliath_report_source_state($4) = $8::jsonb
        RETURNING ${reportProjection}`,
       [randomUUID(), project.consultantId, projectId, assessmentId, previousVersion + 1,

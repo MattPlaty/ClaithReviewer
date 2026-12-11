@@ -1,5 +1,5 @@
 import type { FindingOutcome, FindingResult } from "./finding-rules.ts";
-import type { AssessmentBrief, AssessmentMode, AssessmentStandard } from "./assessment-catalogue.ts";
+import type { AssessmentBrief, AssessmentMode } from "./assessment-catalogue.ts";
 
 export const assessmentReviewDecisions = ["accepted", "accepted-with-amendment", "rejected"] as const;
 export type AssessmentReviewDecision = (typeof assessmentReviewDecisions)[number];
@@ -77,7 +77,8 @@ export const evidenceStatuses = ["supports", "partial", "does-not-demonstrate", 
 export const documentReadability = ["readable", "partial", "unreadable"] as const;
 
 export interface AssessmentFindingDetails {
-  standard: AssessmentStandard;
+  // Historical findings retain the assessment lens recorded at the time.
+  standard: string;
   criterionBasis: "review-theme" | "framework";
   candidate: boolean;
   evidenceRole: typeof evidenceRoles[number];
@@ -101,7 +102,7 @@ export interface AssessmentDocument {
 
 export interface AssessmentDetail extends AssessmentSummary {
   officialUseEligible: boolean;
-  brief: AssessmentBrief | null;
+  brief: AssessmentBrief<string> | null;
   summary: string | null;
   documents: AssessmentDocument[];
   limitations: string[];

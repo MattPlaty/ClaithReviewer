@@ -82,7 +82,7 @@ All routes below use `/api/projects/{projectId}`. The browser sends the same-ori
     "title": "Asset handover review",
     "scope": "Fictional Building A handover",
     "audience": "internal",
-    "standards": ["ISO 19650-3"],
+    "standards": ["Cliath Guide"],
     "profile": "procedure-plan",
     "purpose": "Check who accepts the operational information."
   },
@@ -144,7 +144,7 @@ The following object is one entry in `GET /assessments/{assessmentId}` → `find
   ],
   "review": null,
   "reviewDetails": {
-    "standard": "ISO 41001",
+    "standard": "Cliath Guide",
     "criterionBasis": "framework",
     "candidate": false,
     "evidenceRole": "implementation",

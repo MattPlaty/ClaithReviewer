@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
-  assessmentAudienceLabels, assessmentModeLabels, assessmentModes, assessmentStandards,
-  baselineStandards, defaultBaselineStandards, documentProfiles, maximumAssessmentSources,
+  assessmentAudienceLabels, assessmentModeLabels, assessmentModes, cliathGuideName,
+  documentProfiles, maximumAssessmentSources,
 } from "../domain/assessment-catalogue.ts";
-import type { AssessmentMode, AssessmentStandard } from "../domain/assessment-catalogue.ts";
+import type { AssessmentMode } from "../domain/assessment-catalogue.ts";
 import type { AssessmentRequestSummary, ProjectAssessmentActivity } from "../domain/assessment-review.ts";
 import type { ProjectEvidenceVersion } from "../domain/project-evidence.ts";
 import { Panel, RequestStatus, useMutation, useRemote } from "./workspace-controls.tsx";
@@ -149,7 +149,6 @@ function AssessmentIntake({ request, projectPath, projectScope, onSubmitted, onC
   const submit = useMutation();
   const evidence = useRemote<{ files: ProjectEvidenceVersion[] }>(request, `${projectPath}/evidence`);
   const readyFiles = evidence.data?.files.filter((file) => file.latest && file.state === "ready");
-  const standards: readonly AssessmentStandard[] = mode === "baseline" ? baselineStandards : assessmentStandards;
   useEffect(() => { modeInput.current?.focus(); }, []);
 
   async function queueAssessment(fields: FormData) {
@@ -157,11 +156,9 @@ function AssessmentIntake({ request, projectPath, projectScope, onSubmitted, onC
     if (evidenceVersionIds.length < 1 || evidenceVersionIds.length > maximumAssessmentSources) {
       throw new Error(`Select between 1 and ${maximumAssessmentSources} ready evidence files.`);
     }
-    const selectedStandards = fields.getAll("standards");
-    if (mode === "targeted" && selectedStandards.length === 0) throw new Error("Select at least one target standard.");
-
     const assessment: Record<string, unknown> = {
-      mode, standards: selectedStandards, title: fields.get("title"), scope: fields.get("scope"), audience: fields.get("audience"),
+      mode, standards: mode === "discovery" ? [] : [cliathGuideName],
+      title: fields.get("title"), scope: fields.get("scope"), audience: fields.get("audience"),
     };
     if (mode !== "baseline") {
       assessment.profile = fields.get("profile");
@@ -185,7 +182,7 @@ function AssessmentIntake({ request, projectPath, projectScope, onSubmitted, onC
             {assessmentModes.map((option) => <option key={option} value={option}>{assessmentModeLabels[option]}</option>)}
           </select>
         </label>
-        {mode === "targeted" && <p className="muted">Review the selected files against the standards you choose.</p>}
+        {mode === "targeted" && <p className="muted">Review the selected files against the assessment guide.</p>}
         {mode === "discovery" && <p className="muted">Find possible uses for evidence. Each suggestion needs a later scoped review.</p>}
         <label>Assessment title <input name="title" maxLength={200} required /></label>
         <label>Scope <textarea name="scope" rows={3} defaultValue={projectScope} maxLength={8000} required /></label>
@@ -200,15 +197,7 @@ function AssessmentIntake({ request, projectPath, projectScope, onSubmitted, onC
           </label>
           <label>Document purpose <textarea name="purpose" maxLength={4000} rows={3} required /></label>
         </>}
-        {mode !== "discovery" && <fieldset key={mode} className="assessment-choice-group">
-          <legend>Standards</legend>
-          <div className="assessment-options">{standards.map((standard) => <label key={standard}>
-            <input type="checkbox" name="standards" value={standard}
-              defaultChecked={mode === "baseline" && defaultBaselineStandards.some((item) => item === standard)}
-              required={mode === "baseline" && standard === "ISO 41001"} />
-            <span>{standard}</span>
-          </label>)}</div>
-        </fieldset>}
+        {mode !== "discovery" && <p><strong>Assessment guide</strong> {cliathGuideName} (provisional)</p>}
         <fieldset className="assessment-choice-group">
           <legend>Project evidence</legend>
           <RequestStatus result={evidence} label="project evidence" />

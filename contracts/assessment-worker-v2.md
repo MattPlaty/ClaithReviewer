@@ -13,7 +13,7 @@ The signed-in consultant sends `POST /api/projects/{projectId}/assessments` and 
     "title": "Asset handover procedure",
     "scope": "Building A maintenance handover",
     "audience": "internal",
-    "standards": ["ISO 19650-3"],
+    "standards": ["Cliath Guide"],
     "profile": "procedure-plan",
     "purpose": "Check how the procedure records asset information acceptance."
   },
@@ -21,8 +21,8 @@ The signed-in consultant sends `POST /api/projects/{projectId}/assessments` and 
 }
 ```
 
-- **Baseline** includes ISO 41001. The default lenses also include ISO 19650-1 and ISO 19650-3. It uses the case scope and selected evidence. Document profile and purpose are specific to the two document modes.
-- **Targeted** requires at least one selected lens, a document profile and purpose. The response uses only those lenses.
+- **Baseline** uses the provisional Cliath Guide with the case scope and selected evidence. Set `standards` to `["Cliath Guide"]`. Document profile and purpose are specific to the two document modes.
+- **Targeted** requires `["Cliath Guide"]`, a document profile and a purpose.
 - **Discovery** requires a document profile and purpose, with an empty `standards` array. The application labels its findings as candidate uses for later scoped review.
 
 The response is `202` for a new task and `200` for an identical replay. A changed request under an existing key returns `409`. A selected version must be current and ready in the signed-in consultant's project. The initial limit is 25 files per request. The reservation and task are committed together. The project-only list shows queued and completed work.
@@ -70,7 +70,7 @@ When the receipt refers to one identifiable model, the adapter can also send its
   "findings": [
     {
       "title": "Approval evidence",
-      "standard": "ISO 19650-3",
+      "standard": "Cliath Guide",
       "criterionBasis": "review-theme",
       "criterionReference": "Information acceptance arrangements",
       "evidenceRole": "design",
@@ -85,6 +85,8 @@ When the receipt refers to one identifiable model, the adapter can also send its
   ]
 }
 ```
+
+Set each finding's `standard` to `Cliath Guide`, including discovery findings. The field names `standards` and `standard` retain their existing wire format.
 
 Use the exact file hash from the packet and register every selected file once. In document review, each selected file needs a cited observation or evidence request. Cite only the supplied excerpt anchors. Keep any qualification for `partial` or `unreadable` files in `limitations`. Use the original evidence roles `design`, `implementation`, `effectiveness`, `context` and `missing`, with statuses `supports`, `partial`, `does-not-demonstrate`, `needs-review` or `not-applicable`.
 

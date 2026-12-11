@@ -1,6 +1,6 @@
-import { fmStandardsGuide } from "../domain/fm-library.ts";
+import { cliathGuide } from "../domain/fm-library.ts";
 import { assessmentReviewLabels, candidateReviewLabels } from "../domain/assessment-review.ts";
-import { guideFmQuestion, namedFmStandards } from "../domain/fm-guidance.ts";
+import { guideFmQuestion, namesCliathGuide } from "../domain/fm-guidance.ts";
 import { assessmentFindingReference, maximumKnowledgeQueryLength } from "../domain/project-knowledge.ts";
 import type { AssessmentKnowledge, FrameworkKnowledgeRequirement, KnowledgeFinding, KnowledgeMatch,
   LibraryKnowledge, ProjectKnowledge } from "../domain/project-knowledge.ts";
@@ -69,15 +69,12 @@ async function readLibrary(transaction: Queryable, projectId: string, query: str
      ) AS conditions ON true
      WHERE requirement.framework_release_id = $1 ORDER BY requirement.ordinal`, [framework.id],
   )).rows : [];
-  const namedStandards = namedFmStandards(query);
-  let matchingStandards = fmStandardsGuide;
-  if (namedStandards.length) matchingStandards = fmStandardsGuide.filter((guide) => namedStandards.includes(guide.id));
-  else if (terms.length) matchingStandards = rankMatches(fmStandardsGuide, (guide) =>
-    searchScore(terms, `${guide.id} ${guide.title}`, `${guide.summary} ${guide.evidence}`));
+  const guideMatches = !terms.length || namesCliathGuide(query) ||
+    searchScore(terms, `${cliathGuide.id} ${cliathGuide.title}`, `${cliathGuide.summary} ${cliathGuide.evidence}`) > 0;
   return {
     scope: "library",
-    guidance: guideFmQuestion(query, namedStandards, "library"),
-    standards: matchingStandards,
+    guidance: guideFmQuestion(query, "library"),
+    standards: guideMatches ? [cliathGuide] : [],
     framework: framework ? { name: framework.name, version: framework.version } : null,
     requirements: terms.length ? rankMatches(requirements, (item) => searchScore(terms, `${item.id} ${item.title}`,
       [item.ruleText, item.evidence, ...item.conditions.map((condition) => condition.definition)].join(" "))) : requirements,
@@ -124,7 +121,7 @@ async function readAssessmentKnowledge(transaction: Queryable, accountId: string
   const report = latestReport && reportHref ? { label: `Report version ${latestReport.version} · ${latestReport.status}`, href: reportHref } : null;
   const result: AssessmentKnowledge = {
     scope: "assessment", assessment: { title: assessment.title, href: assessmentPath, standards: assessment.brief?.standards ?? [] },
-    guidance: guideFmQuestion(query, namedFmStandards(query), "assessment"),
+    guidance: guideFmQuestion(query, "assessment"),
     findings, report, matches: [],
   };
   if (!terms.length) return result;
@@ -188,7 +185,7 @@ export async function readProjectKnowledge(database: Database, identity: Verifie
   input: { scope: unknown; query?: unknown; assessmentId?: unknown }): Promise<ProjectKnowledge> {
   const projectId = requireIdentifier(projectIdentifier);
   if (input.scope !== "library" && input.scope !== "assessment") {
-    throw new ApplicationError(400, "invalid_knowledge_scope", "Choose the standards library or a project assessment.");
+    throw new ApplicationError(400, "invalid_knowledge_scope", "Choose the guidance library or a project assessment.");
   }
   const assessmentId = input.scope === "assessment" ? requireIdentifier(input.assessmentId) : null;
   const query = requireText(input.query ?? "", "Search", maximumKnowledgeQueryLength, true);
