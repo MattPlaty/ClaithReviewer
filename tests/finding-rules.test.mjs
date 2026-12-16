@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { resolveFinding } from "../src/domain/finding-rules.ts";
 import { evaluateLegacyExclusion } from "../src/domain/legacy-exclusion.ts";
-import { resolveFinding as resolveOriginalFinding } from "../reference/claif-mvp/src/domain/finding-rules.ts";
+import { resolveFinding as resolveOriginalFinding } from "./fixtures/legacy-finding-rules.ts";
 
 const baselineFinding = {
   applicability: "applicable",

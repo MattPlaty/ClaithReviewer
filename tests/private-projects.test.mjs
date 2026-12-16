@@ -4,6 +4,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
+import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 import { vector } from "@electric-sql/pglite-pgvector";
 import { generateKeyPair, SignJWT } from "jose";
 
@@ -34,11 +35,11 @@ import { evidenceHash } from "../src/server/evidence-content.ts";
 import { googleDocumentParser } from "../src/server/google-document-parser.ts";
 import { processNextEvidence } from "../src/server/evidence-processing.ts";
 import { maximumTextEvidenceBytes } from "../src/domain/project-evidence.ts";
-import { developmentAccounts, provisionDevelopmentFixtures } from "../scripts/development-fixtures.ts";
+import { developmentAccounts, provisionDevelopmentFixtures } from "./fixtures/development-fixtures.ts";
 
 // All identities and content are synthetic. Every query runs against the real
 // migrations in disposable PostgreSQL, including SET ROLE and row policies.
-const database = new PGlite({ extensions: { vector } });
+const database = new PGlite({ extensions: { vector, pgcrypto } });
 const administratorIdentity = {
   project: "synthetic-project",
   tenant: "synthetic-tenant",
@@ -1941,7 +1942,7 @@ test("authenticated API requests use database ownership and keep admin responses
 });
 
 test("development fixture bootstrap preserves an existing suspension on repeated runs", async () => {
-  const fixtureDatabase = new PGlite({ extensions: { vector } });
+  const fixtureDatabase = new PGlite({ extensions: { vector, pgcrypto } });
   const newAccounts = developmentAccounts([{
     subject: "synthetic-cliath-development-consultant",
     email: "development-consultant@example.invalid",
