@@ -16,7 +16,7 @@ const primarySections = [
 
 const supportingSections = [
   { id: "evidence", label: "Evidence", route: "/evidence" },
-  { id: "preparation", label: "Preparation", route: "/preparation" },
+  { id: "preparation", label: "Review pack", route: "/preparation" },
 ] as const;
 
 type WorkbenchDestination = (typeof primarySections)[number] | (typeof supportingSections)[number];
