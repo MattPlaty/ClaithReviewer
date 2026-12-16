@@ -14,21 +14,19 @@ import { ProjectQuestionView } from "./project-question-view.tsx";
 
 type KnowledgeScope = "library" | "assessment";
 
-export function ProjectKnowledgeView({ request, path, initialAssessmentId, section }: {
+export function ProjectKnowledgeView({ request, path, initialAssessmentId }: {
   request: WorkspaceApi;
   path: string;
   initialAssessmentId?: string;
-  section: "knowledge" | "search";
 }) {
   const [scope, setScope] = useState<KnowledgeScope>(initialAssessmentId ? "assessment" : "library");
   return <div className="project-knowledge">
     <div className="knowledge-header">
-      {section === "search" ? <div><h2>FM knowledge search</h2><p>Find guidance, review decisions and the evidence behind them.</p></div>
-        : <div><h2>Knowledge</h2><p>Explore guidance and the relationships between project evidence, findings and reports.</p></div>}
+      <div><h2>Search</h2><p>Search the Cliath Framework or a saved assessment in this project.</p></div>
       <fieldset className="knowledge-scope">
         <legend>Search scope</legend>
         <label><input type="radio" name="knowledge-scope" checked={scope === "library"}
-          onChange={() => setScope("library")} /> Guidance library</label>
+          onChange={() => setScope("library")} /> Framework</label>
         <label><input type="radio" name="knowledge-scope" checked={scope === "assessment"}
           onChange={() => setScope("assessment")} /> Project assessment</label>
       </fieldset>

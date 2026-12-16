@@ -289,8 +289,8 @@ function ProjectWorkspace({ request, projectId, section, assessmentId, assessmen
         <ProjectEvidenceRegister request={request} path={`${path}/evidence-references`}
           editable={details.state === "open"} updatingProject={updatingProject} />
       </>)}
-      {(section === "knowledge" || section === "search") && <ProjectKnowledgeView key={`${section}:${assessmentId ?? "library"}`}
-        request={request} path={path} initialAssessmentId={assessmentId} section={section} />}
+      {section === "search" && <ProjectKnowledgeView key={`${section}:${assessmentId ?? "library"}`}
+        request={request} path={path} initialAssessmentId={assessmentId} />}
       {(section === "review" || section === "reports") && <AssessmentDirectory request={request} projectPath={path} section={section} />}
       {section === "usage" && <ProjectUsageView request={request} path={path} />}
       {section === "assessments" && (assessmentId
