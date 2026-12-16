@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
 
-// Keep the order and names of the November FM Assurance workspace destinations.
+// Keep destination IDs stable for routes that select a workbench section.
 const primarySections = [
-  { id: "overview", label: "Overview", route: "" },
+  { id: "overview", label: "Dashboard", route: "" },
   { id: "search", label: "Search", route: "/search" },
   { id: "assessments", label: "Intake", route: "/assessments" },
   { id: "review", label: "Review", route: "/review" },
