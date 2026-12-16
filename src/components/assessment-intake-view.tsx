@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   assessmentAudienceLabels, assessmentModeLabels, assessmentModes, cliathGuideName,
   documentProfiles, maximumAssessmentSources,
@@ -11,6 +11,12 @@ import type { AssessmentRequestSummary, ProjectAssessmentActivity } from "../dom
 import type { ProjectEvidenceVersion } from "../domain/project-evidence.ts";
 import { Panel, RequestStatus, useMutation, useRemote } from "./workspace-controls.tsx";
 import type { WorkspaceApi } from "./workspace-api.ts";
+
+const assessmentModeDescriptions: Record<AssessmentMode, string> = {
+  baseline: "Review the selected evidence against the Cliath Framework within the project scope. The assessment returns findings and follow-up actions.",
+  targeted: "Check whether the selected documents serve a specific purpose. See what they support, where the evidence is weak, and what is missing.",
+  discovery: "Find possible uses for the selected evidence and questions to follow up. Use the suggestions to plan a later focused review.",
+};
 
 const requestStates: Record<AssessmentRequestSummary["state"], string> = {
   pending_dispatch: "Waiting for the project agent",
@@ -144,6 +150,7 @@ function AssessmentIntake({ request, projectPath, projectScope, onSubmitted, onC
   onCancel: () => void;
 }) {
   const [mode, setMode] = useState<AssessmentMode>("baseline");
+  const modeDescriptionId = useId();
   const modeInput = useRef<HTMLSelectElement>(null);
   const requestId = useRef<string | null>(null);
   const submit = useMutation();
@@ -178,12 +185,12 @@ function AssessmentIntake({ request, projectPath, projectScope, onSubmitted, onC
       <fieldset className="assessment-intake-fields" disabled={submit.busy}>
         <legend className="visually-hidden">Assessment details</legend>
         <label>Assessment mode
-          <select ref={modeInput} value={mode} onChange={(event) => setMode(event.target.value as AssessmentMode)}>
+          <select ref={modeInput} value={mode} aria-describedby={modeDescriptionId}
+            onChange={(event) => setMode(event.target.value as AssessmentMode)}>
             {assessmentModes.map((option) => <option key={option} value={option}>{assessmentModeLabels[option]}</option>)}
           </select>
         </label>
-        {mode === "targeted" && <p className="muted">Review the selected files against the assessment guide.</p>}
-        {mode === "discovery" && <p className="muted">Find possible uses for evidence. Each suggestion needs a later scoped review.</p>}
+        <p className="muted" id={modeDescriptionId} aria-live="polite">{assessmentModeDescriptions[mode]}</p>
         <label>Assessment title <input name="title" maxLength={200} required /></label>
         <label>Scope <textarea name="scope" rows={3} defaultValue={projectScope} maxLength={8000} required /></label>
         <label>Intended audience
@@ -192,6 +199,7 @@ function AssessmentIntake({ request, projectPath, projectScope, onSubmitted, onC
           </select>
         </label>
         {mode !== "baseline" && <>
+          <p className="muted">Choose the kind of document and describe what it should help you check or understand.</p>
           <label>Document profile
             <select name="profile">{documentProfiles.map((profile) => <option key={profile.id} value={profile.id}>{profile.label}</option>)}</select>
           </label>
