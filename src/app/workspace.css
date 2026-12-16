@@ -35,10 +35,9 @@ button:disabled { cursor: default; opacity: .62; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .muted { color: var(--muted); }
 .eyebrow { font-weight: 700; letter-spacing: .075em; font-size: .83rem; margin-bottom: .75rem; }
-.wordmark { display: inline-flex; align-items: center; width: fit-content; max-width: 100%; }
-.wordmark-image { display: block; width: min(10rem, 100%); height: auto; }
-.welcome-panel .wordmark { background: var(--surface); border-radius: 7px; padding: .25rem .5rem; }
-.welcome-panel .wordmark-image { width: min(11rem, 100%); }
+.wordmark { display: inline-flex; align-items: center; width: min(10rem, 100%); }
+.wordmark-image { display: block; width: 100%; height: auto; }
+.welcome-panel .wordmark { width: min(12rem, 100%); background: var(--surface); border-radius: 7px; padding: .25rem .5rem; }
 
 .sign-in-layout { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .welcome-panel {
