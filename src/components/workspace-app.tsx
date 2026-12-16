@@ -14,6 +14,7 @@ import type {
   TotpResolver,
   TotpSecret,
 } from "./browser-identity.ts";
+import { CliathWordmark } from "./cliath-wordmark.tsx";
 import { SignedInWorkspace } from "./workspace-views.tsx";
 import { workspaceApi } from "./workspace-api.ts";
 import type { AccountRole } from "./workspace-api.ts";
@@ -172,7 +173,7 @@ export function WorkspaceApp({ configuration, children }: {
   return (
     <main className="sign-in-layout">
       <div className="welcome-panel">
-        <div className="wordmark"><span className="brand-mark" aria-hidden="true">C</span> Cliath</div>
+        <div className="wordmark"><CliathWordmark /></div>
         <div className="welcome-copy">
           <p className="eyebrow">Facilities management assurance</p>
           <h1>Your consultant workspace</h1>
