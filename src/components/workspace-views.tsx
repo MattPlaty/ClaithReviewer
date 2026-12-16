@@ -306,7 +306,7 @@ function ProjectWorkspace({ request, projectId, section, assessmentId, assessmen
       {section === "preparation" && <ProjectPreparation request={request} path={path} project={details}
         updatingProject={updatingProject} onToggleReadiness={(event) => lifecycle.submit(event, () =>
           saveProjectUpdate(details, "preparation", { readyForManualReview: !details.readyForManualReview },
-            "Preparation status saved."))} />}
+            "Review pack status saved."))} />}
     </ConsultantWorkbench>
   );
 }
@@ -655,7 +655,8 @@ function ProjectPreparation({ request, path, project, updatingProject, onToggleR
   }
 
   return <div className="preparation-output">
-    <Panel title="Manual preparation summary">
+    <Panel title="Review pack">
+      <p className="muted">Use this pack to hand over the project scope, evidence references and notes for manual review.</p>
       <p className="preparation-status" role="status">{project.readyForManualReview ? "Ready for manual review" : "In preparation"}</p>
       <div className="preparation-actions">
         {project.state === "open" && <form onSubmit={onToggleReadiness}>
