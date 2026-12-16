@@ -10,7 +10,6 @@ const primarySections = [
   { id: "search", label: "Search", route: "/search" },
   { id: "assessments", label: "Intake", route: "/assessments" },
   { id: "review", label: "Review", route: "/review" },
-  { id: "knowledge", label: "Knowledge", route: "/knowledge" },
   { id: "reports", label: "Reports", route: "/reports" },
   { id: "usage", label: "Usage", route: "/usage" },
 ] as const;
