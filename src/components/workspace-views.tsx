@@ -21,6 +21,7 @@ import { AssessmentWorkspace } from "./assessment-intake-view.tsx";
 import { ProjectKnowledgeView } from "./project-knowledge-view.tsx";
 import { ProjectUsageView } from "./project-usage-view.tsx";
 import { ProjectWorkbench } from "./project-workbench.tsx";
+import { CliathWordmark } from "./cliath-wordmark.tsx";
 import { AssessmentDirectory } from "./assessment-directory.tsx";
 import { ConsultantWorkbench } from "./consultant-workbench.tsx";
 import type { WorkbenchSection } from "./consultant-workbench.tsx";
@@ -47,9 +48,9 @@ export function SignedInWorkspace({ user, role, children, onSignOut, signOutPend
     <>
       <a className="skip-link" href="#main">Skip to workspace</a>
       <header className="app-header">
-        <Link href="/" className="wordmark home-link"><span className="brand-mark" aria-hidden="true">C</span> Cliath</Link>
+        <Link href="/" className="wordmark home-link" aria-label="Cliath home"><CliathWordmark /></Link>
         <div className="account-controls"><span>{user.email}</span>
-          <button className="button inverse" disabled={signOutPending} onClick={onSignOut}>Sign out</button>
+          <button className="button secondary" disabled={signOutPending} onClick={onSignOut}>Sign out</button>
         </div>
       </header>
       <main id="main" className="main-workspace" tabIndex={-1}>
